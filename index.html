@@ -1,0 +1,2814 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>SkyLoft 3D — Created by SHOYAB MOGAL</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: #0b1120;
+      color: #f8fafc;
+      touch-action: none;
+    }
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100dvh;
+      z-index: 1;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Safe-Area Insets for Phone Notches & Home Bars */
+    .safe-top { padding-top: max(0.6rem, env(safe-area-inset-top)); }
+    .safe-bottom { padding-bottom: max(0.6rem, env(safe-area-inset-bottom)); }
+    .safe-x {
+      padding-left: max(0.6rem, env(safe-area-inset-left));
+      padding-right: max(0.6rem, env(safe-area-inset-right));
+    }
+
+    /* Glassmorphic UI */
+    .glass-panel {
+      background: rgba(11, 18, 34, 0.84);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(56, 189, 248, 0.24);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.5);
+    }
+    .glass-card {
+      background: rgba(20, 31, 56, 0.74);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      transition: border-color 0.2s ease, transform 0.15s ease;
+    }
+    .glass-card:hover {
+      border-color: rgba(56, 189, 248, 0.48);
+    }
+
+    /* Custom Scrollbars */
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.4); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb { background: rgba(56, 189, 248, 0.45); border-radius: 999px; }
+
+    /* Floating Rooftop Labels */
+    .rooftop-badge {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      pointer-events: auto;
+      cursor: pointer;
+      z-index: 8;
+      transition: opacity 0.2s ease;
+    }
+
+    input, select {
+      font-size: 16px !important; /* Prevents iOS auto-zoom on focus */
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 3D WebGL City & Loft Canvas -->
+  <div id="canvas-container"></div>
+
+  <!-- Floating 3D City Rooftop Badges Layer -->
+  <div id="city-labels-layer" class="fixed inset-0 pointer-events-none z-10 overflow-hidden"></div>
+
+  <!-- Toast Notification Stack -->
+  <div id="toast-container" class="fixed top-20 right-3 sm:right-5 z-50 flex flex-col gap-2 max-w-[92vw] sm:max-w-sm pointer-events-none"></div>
+
+  <!-- ========================================================= -->
+  <!-- 1. INSTAGRAM-ID LOGIN & MULTI-USER SESSION GATEWAY        -->
+  <!-- ========================================================= -->
+  <div id="login-screen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md overflow-y-auto">
+    <div class="glass-panel rounded-3xl max-w-md w-full p-6 sm:p-8 border border-cyan-400/30 relative overflow-hidden my-auto">
+      <div class="absolute -top-24 -right-24 w-48 h-48 bg-amber-500/20 rounded-full blur-3xl pointer-events-none"></div>
+      <div class="absolute -bottom-24 -left-24 w-48 h-48 bg-cyan-500/20 rounded-full blur-3xl pointer-events-none"></div>
+
+      <div class="relative z-10 text-center">
+        <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-tr from-amber-500 via-pink-500 to-purple-600 p-0.5 mb-3 shadow-lg">
+          <div class="w-full h-full bg-slate-950 rounded-2xl flex items-center justify-center text-3xl">🕊️</div>
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-black tracking-tight bg-gradient-to-r from-amber-300 via-cyan-300 to-emerald-300 bg-clip-text text-transparent">
+          SkyLoft 3D
+        </h1>
+        <div class="mt-1 inline-block px-3 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/35 text-[11px] font-extrabold tracking-wide text-amber-300 uppercase">
+          Created by SHOYAB MOGAL
+        </div>
+        <p class="text-slate-400 text-xs sm:text-sm mt-2">
+          Realistic 3D Rooftop Pigeon Breeding & Multi-Player City Simulator
+        </p>
+      </div>
+
+      <!-- Account Mode Switcher: Create Unique User vs Login Existing User -->
+      <div class="mt-4 grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-slate-900/90 border border-slate-800 relative z-10">
+        <button type="button" id="auth-mode-register" onclick="setAuthMode('register')" class="py-2 rounded-xl text-xs font-extrabold bg-cyan-500/25 text-cyan-300 border border-cyan-400/40 transition">
+          ✨ New Account
+        </button>
+        <button type="button" id="auth-mode-login" onclick="setAuthMode('login')" class="py-2 rounded-xl text-xs font-bold text-slate-400 hover:text-white transition">
+          🔑 Existing Login
+        </button>
+      </div>
+
+      <form id="login-form" class="mt-4 space-y-4 relative z-10">
+        <div>
+          <label id="auth-input-label" class="block text-xs font-bold uppercase tracking-wider text-cyan-300 mb-1.5">
+            Create Unique Instagram ID
+          </label>
+          <div class="relative flex items-center">
+            <span class="absolute left-3.5 text-pink-400 font-bold text-base">@</span>
+            <input
+              type="text"
+              id="ig-handle-input"
+              placeholder="shoyabmogal4"
+              required
+              autocomplete="off"
+              class="w-full pl-9 pr-4 py-3 rounded-xl bg-slate-900/90 border border-slate-700 focus:border-cyan-400 focus:outline-none text-white font-medium placeholder-slate-500 transition"
+            />
+          </div>
+          <div id="auth-inline-alert" class="hidden mt-2 px-3 py-2 rounded-xl bg-rose-500/15 border border-rose-400/40 text-rose-200 text-xs font-semibold"></div>
+          <p class="text-[11px] text-slate-400 mt-1.5 leading-relaxed">
+            All your pigeons, lofts, pair boxes, and tokens are permanently saved in the inbuilt database. Duplicate usernames are blocked so your loft stays 100% safe!
+          </p>
+        </div>
+
+        <button
+          type="submit"
+          id="auth-submit-btn"
+          class="w-full py-3.5 px-5 rounded-xl font-extrabold text-slate-950 bg-gradient-to-r from-cyan-400 via-emerald-400 to-amber-300 hover:brightness-110 active:scale-[0.99] transition shadow-lg flex items-center justify-center gap-2"
+        >
+          <span>Create Loft & Enter City</span>
+          <span>→</span>
+        </button>
+      </form>
+
+      <!-- Active Saved Players Switcher -->
+      <div id="session-players-section" class="mt-5 pt-4 border-t border-slate-800 relative z-10">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Saved City Lofts (Click to Login)</span>
+          <span id="session-players-count" class="text-[11px] px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300">0</span>
+        </div>
+        <div id="session-players-list" class="space-y-1.5 max-h-36 overflow-y-auto pr-1"></div>
+      </div>
+
+      <div class="mt-4 pt-3 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-400 relative z-10">
+        <span>By <span class="text-amber-300 font-bold">SHOYAB MOGAL</span></span>
+        <button type="button" onclick="openAdminModal()" class="px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-amber-300 border border-amber-400/30 font-bold text-[11px] flex items-center gap-1 transition">
+          <span>🛡️</span><span>Admin</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 2. MAIN GAME HUD, SEARCH BAR & RESPONSIVE CONTROL DRAWER  -->
+  <!-- ========================================================= -->
+  <div id="game-hud" class="hidden fixed inset-0 z-20 pointer-events-none flex flex-col justify-between safe-top safe-bottom safe-x">
+
+    <!-- Top Status & Search Bar -->
+    <div class="w-full flex flex-col gap-2 pointer-events-auto">
+      <div class="glass-panel rounded-2xl p-2.5 sm:px-4 sm:py-2.5 flex flex-wrap items-center justify-between gap-2">
+        <!-- Profile & Creator Pill -->
+        <div class="flex items-center gap-2 min-w-0">
+          <button onclick="openSwitchAccountModal()" class="w-9 h-9 rounded-xl bg-gradient-to-tr from-amber-500 via-pink-500 to-purple-600 p-0.5 shrink-0 hover:scale-105 transition" title="Switch Account">
+            <div class="w-full h-full bg-slate-950 rounded-[10px] flex items-center justify-center text-base">🕊️</div>
+          </button>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span id="hud-username" class="font-extrabold text-xs sm:text-sm text-white truncate">@player</span>
+              <span id="hud-loft-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-400/30 whitespace-nowrap">
+                Medium Cage • 1 Loft (4 Boxes)
+              </span>
+            </div>
+            <div class="text-[10px] text-slate-400 flex items-center gap-2 mt-0.5">
+              <span>Flock: <strong id="hud-flock-count" class="text-slate-200">2</strong>/<span id="hud-flock-cap">8</span></span>
+              <span>• Eggs: <strong id="hud-egg-count" class="text-amber-300">0</strong></span>
+              <span>• Sky: <strong id="hud-flying-count" class="text-cyan-300">0</strong></span>
+              <span class="hidden md:inline text-amber-400/90 font-semibold">• By SHOYAB MOGAL</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Search Other Player's Loft (Read-Only View) -->
+        <form onsubmit="event.preventDefault(); searchAndVisitPlayer();" class="flex items-center gap-1.5 order-3 lg:order-2 w-full lg:w-auto lg:min-w-[260px]">
+          <div class="relative flex-1">
+            <input
+              type="text"
+              id="player-search-input"
+              placeholder="Search @instagram loft..."
+              class="w-full pl-3 pr-2 py-1.5 rounded-xl bg-slate-900/90 border border-slate-700 focus:border-cyan-400 focus:outline-none text-xs text-white placeholder-slate-400"
+            />
+          </div>
+          <button type="submit" class="px-3 py-1.5 rounded-xl bg-cyan-500/25 hover:bg-cyan-500/35 text-cyan-300 border border-cyan-400/40 text-xs font-bold whitespace-nowrap transition">
+            🔍 Visit
+          </button>
+        </form>
+
+        <!-- Token Bank, Daily +200, Loft Door & Admin/Sound -->
+        <div class="flex items-center gap-1.5 sm:gap-2 order-2 lg:order-3">
+          <div class="px-2.5 py-1.5 rounded-xl bg-amber-500/15 border border-amber-400/30 flex items-center gap-1">
+            <span class="text-sm">🪙</span>
+            <span id="hud-tokens" class="font-extrabold text-xs sm:text-sm text-amber-300">200</span>
+          </div>
+
+          <button id="btn-daily-claim" onclick="claimDailyTokens()" class="px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold bg-gradient-to-r from-amber-400 to-orange-400 text-slate-950 hover:brightness-110 transition whitespace-nowrap shadow">
+            +200 Daily
+          </button>
+
+          <button id="btn-loft-door" onclick="toggleLoftDoor()" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 hover:bg-emerald-500/30 transition whitespace-nowrap">
+            🚪 Cage: OPEN
+          </button>
+
+          <button onclick="openAdminModal()" class="px-2.5 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 text-amber-300 text-xs font-bold transition" title="Admin Console">
+            🛡️
+          </button>
+
+          <button onclick="toggleSound()" id="btn-sound" class="p-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-xs transition" title="Toggle Sound">
+            🔊
+          </button>
+        </div>
+      </div>
+
+      <!-- Read-Only Visitor Mode Banner -->
+      <div id="visitor-banner" class="hidden glass-panel rounded-2xl px-3.5 py-2 border border-amber-400/50 bg-amber-950/75 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2 text-xs">
+          <span>👁️</span>
+          <span id="visitor-banner-text" class="font-bold text-amber-200">Viewing @player's Loft — Read-Only Mode</span>
+        </div>
+        <button onclick="exitVisitorMode()" class="px-3 py-1 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-xs hover:brightness-110 transition">
+          ← Return to My Loft
+        </button>
+      </div>
+
+      <!-- Camera View Presets -->
+      <div class="flex items-center justify-between gap-2">
+        <div class="glass-panel rounded-2xl p-1 inline-flex items-center gap-1">
+          <button onclick="setCameraPreset('loft')" id="cam-btn-loft" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-cyan-500/25 text-cyan-300 border border-cyan-400/40 transition">
+            🏠 Loft
+          </button>
+          <button onclick="setCameraPreset('city')" id="cam-btn-city" class="px-2.5 py-1.5 rounded-xl text-[11px] font-semibold text-slate-300 hover:bg-slate-800 transition">
+            🏙️ City
+          </button>
+          <button onclick="setCameraPreset('sky')" id="cam-btn-sky" class="px-2.5 py-1.5 rounded-xl text-[11px] font-semibold text-slate-300 hover:bg-slate-800 transition">
+            🌤️ Sky
+          </button>
+        </div>
+
+        <span class="hidden sm:inline-block glass-panel rounded-xl px-2.5 py-1 text-[10px] text-slate-300">
+          Drag / 1-Finger: Orbit • Scroll / Pinch: Zoom
+        </span>
+      </div>
+    </div>
+
+    <!-- Bottom / Right-Side Adaptive Management Panel -->
+    <div class="w-full lg:w-[460px] lg:ml-auto flex flex-col gap-2 pointer-events-auto pb-9">
+
+      <!-- Quick Flight & Inside Loft Dock -->
+      <div id="quick-flight-dock" class="glass-panel rounded-2xl p-2 flex items-center justify-between gap-1.5">
+        <button onclick="moveAllToInsideLoft()" class="flex-1 py-2 px-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 font-bold text-[11px] flex items-center justify-center gap-1 active:scale-[0.98] transition" title="Move all pigeons inside loft & close gate">
+          <span>🏠</span><span>Put Inside</span>
+        </button>
+        <button onclick="releaseAllFlock()" class="flex-1 py-2 px-2 rounded-xl bg-gradient-to-r from-cyan-400 to-sky-400 text-slate-950 font-extrabold text-[11px] flex items-center justify-center gap-1 shadow hover:brightness-110 active:scale-[0.98] transition">
+          <span>🕊️</span><span>Throw Flock</span>
+        </button>
+        <button onclick="callBackFlock()" class="flex-1 py-2 px-2 rounded-xl bg-gradient-to-r from-amber-400 to-orange-400 text-slate-950 font-extrabold text-[11px] flex items-center justify-center gap-1 shadow hover:brightness-110 active:scale-[0.98] transition">
+          <span>📣</span><span>Whistle</span>
+        </button>
+      </div>
+
+      <!-- Main Tabbed Panel -->
+      <div id="management-drawer" class="glass-panel rounded-3xl border border-cyan-400/25 flex flex-col overflow-hidden transition-all duration-300 max-h-[46dvh] lg:max-h-[62dvh]">
+        <div class="px-3.5 py-2.5 border-b border-slate-800/80 flex items-center justify-between shrink-0">
+          <div class="flex items-center gap-2">
+            <span id="drawer-icon" class="text-base">🏠</span>
+            <h2 id="drawer-title" class="font-extrabold text-xs sm:text-sm text-white">My Loft & Flock</h2>
+          </div>
+          <button onclick="toggleDrawerMinimize()" id="btn-minimize-drawer" class="px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-[11px] font-semibold text-slate-300">
+            ▼ Hide
+          </button>
+        </div>
+
+        <div id="drawer-content" class="p-3 overflow-y-auto space-y-2.5 flex-1"></div>
+
+        <!-- Navigation Tabs -->
+        <div class="p-1.5 bg-slate-950/90 border-t border-slate-800/90 flex items-center gap-1 shrink-0 overflow-x-auto">
+          <button onclick="switchTab('loft')" id="tab-loft" class="tab-btn flex-1 px-2.5 py-2 rounded-xl text-[11px] sm:text-xs font-bold bg-cyan-500/25 text-cyan-300 border border-cyan-400/40 whitespace-nowrap flex items-center justify-center gap-1 min-h-[38px]">
+            <span>🏠</span><span>Loft</span>
+          </button>
+          <button onclick="switchTab('breeding')" id="tab-breeding" class="tab-btn flex-1 px-2.5 py-2 rounded-xl text-[11px] sm:text-xs font-semibold text-slate-300 hover:bg-slate-800/80 whitespace-nowrap flex items-center justify-center gap-1 min-h-[38px]">
+            <span>🥚</span><span>Pairs (5h)</span>
+          </button>
+          <button onclick="switchTab('flight')" id="tab-flight" class="tab-btn flex-1 px-2.5 py-2 rounded-xl text-[11px] sm:text-xs font-semibold text-slate-300 hover:bg-slate-800/80 whitespace-nowrap flex items-center justify-center gap-1 min-h-[38px]">
+            <span>🌤️</span><span>Flight</span>
+          </button>
+          <button onclick="switchTab('market')" id="tab-market" class="tab-btn flex-1 px-2.5 py-2 rounded-xl text-[11px] sm:text-xs font-semibold text-slate-300 hover:bg-slate-800/80 whitespace-nowrap flex items-center justify-center gap-1 min-h-[38px]">
+            <span>🛒</span><span>Market</span>
+          </button>
+          <button onclick="switchTab('city')" id="tab-city" class="tab-btn flex-1 px-2.5 py-2 rounded-xl text-[11px] sm:text-xs font-semibold text-slate-300 hover:bg-slate-800/80 whitespace-nowrap flex items-center justify-center gap-1 min-h-[38px]">
+            <span>🏙️</span><span>City</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 3. BREEDING PAIR ASSIGNMENT MODAL                         -->
+  <!-- ========================================================= -->
+  <div id="pair-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+    <div class="glass-panel rounded-3xl max-w-md w-full p-5 border border-cyan-400/30 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-extrabold text-base text-white">🥚 Assign Breeding Pair</h3>
+        <button onclick="closePairModal()" class="text-slate-400 hover:text-white text-lg">✕</button>
+      </div>
+      <div id="pair-modal-body" class="space-y-3"></div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 4. CREATOR CORNER WATERMARK (CENTERED APP LOGOS ONLY)     -->
+  <!-- ========================================================= -->
+  <div id="creator-corner-badge" class="fixed left-1/2 -translate-x-1/2 bottom-[10px] z-40 glass-panel rounded-2xl px-3.5 py-1.5 border border-amber-400/35 flex items-center justify-center gap-2.5 shadow-xl pointer-events-auto max-w-[95vw]">
+    <span class="text-[11px] font-bold text-slate-200 tracking-tight whitespace-nowrap">
+      Created by <span class="text-amber-300 font-extrabold">SHOYAB MOGAL</span>
+    </span>
+    <div class="h-3.5 w-[1px] bg-slate-700"></div>
+    <div class="flex items-center gap-2">
+      <!-- Instagram Icon Only -->
+      <a href="https://instagram.com/shoyabmogal4" target="_blank" rel="noopener noreferrer" title="Instagram: @shoyabmogal4" aria-label="Instagram" class="w-6 h-6 rounded-lg bg-gradient-to-tr from-amber-500 via-pink-500 to-purple-600 flex items-center justify-center text-white hover:scale-110 transition shadow-sm">
+        <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
+      </a>
+      <!-- GitHub Icon Only -->
+      <a href="https://github.com/toxicshoyab" target="_blank" rel="noopener noreferrer" title="GitHub: toxicshoyab" aria-label="GitHub" class="w-6 h-6 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 flex items-center justify-center text-white hover:scale-110 transition shadow-sm">
+        <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
+      </a>
+      <!-- Snapchat Icon Only -->
+      <a href="https://www.snapchat.com/add/maxiy2006" target="_blank" rel="noopener noreferrer" title="Snapchat: maxiy2006" aria-label="Snapchat" class="w-6 h-6 rounded-lg bg-yellow-400 flex items-center justify-center text-slate-950 hover:scale-110 transition shadow-sm">
+        <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24"><path d="M12.166 3c2.425 0 4.39 1.652 4.738 4.027.095.647.064 1.384.027 2.054-.014.252-.027.495-.027.717 0 .353.214.539.532.539.242 0 .529-.102.779-.191.227-.081.432-.154.608-.154.442 0 .805.291.805.689 0 .394-.346.697-.906.889-.443.152-.971.333-1.084.72-.072.247.024.568.288.96 1.076 1.598 2.459 2.667 4.109 3.178.329.102.536.342.517.614-.029.407-.569.729-1.564.933-.219.045-.364.228-.423.495-.083.376-.187.848-.675.848-.216 0-.476-.058-.776-.126-.403-.091-.86-.193-1.36-.193-.577 0-1.124.132-1.719.476-.881.509-1.787 1.242-3.274 1.242-1.491 0-2.398-.734-3.28-1.243-.594-.343-1.141-.475-1.718-.475-.5 0-.957.102-1.36.193-.3.068-.56.126-.776.126-.488 0-.592-.472-.675-.848-.059-.267-.204-.45-.423-.495-.995-.204-1.535-.526-1.564-.933-.019-.272.188-.512.517-.614 1.65-.511 3.033-1.58 4.109-3.178.264-.392.36-.713.288-.96-.113-.387-.641-.568-1.084-.72-.56-.192-.906-.495-.906-.889 0-.398.363-.689.805-.689.176 0 .381.073.608.154.25.089.537.191.779.191.318 0 .532-.186.532-.539 0-.222-.013-.465-.027-.717-.037-.67-.068-1.407.027-2.054.348-2.375 2.313-4.027 4.738-4.027z"/></svg>
+      </a>
+      <!-- Gmail / Email Icon Only -->
+      <a href="mailto:maxiygamer22@gmail.com" title="Email: maxiygamer22@gmail.com" aria-label="Gmail" class="w-6 h-6 rounded-lg bg-rose-500 flex items-center justify-center text-white hover:scale-110 transition shadow-sm">
+        <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
+      </a>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 5. ADMIN LOGIN & USER DATA DASHBOARD MODAL                -->
+  <!-- ========================================================= -->
+  <div id="admin-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-5 bg-slate-950/85 backdrop-blur-md overflow-y-auto">
+    <div class="glass-panel rounded-3xl max-w-4xl w-full p-5 sm:p-6 border border-amber-400/40 my-auto max-h-[90dvh] flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-800 shrink-0">
+        <div class="flex items-center gap-2">
+          <span class="text-xl">🛡️</span>
+          <div>
+            <h3 class="font-black text-sm sm:text-base text-amber-300">SHOYAB MOGAL — Admin User Data Console</h3>
+            <p class="text-[11px] text-slate-400">Restricted Administrative Access to All City Lofts & User Flocks</p>
+          </div>
+        </div>
+        <button onclick="closeAdminModal()" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center">✕</button>
+      </div>
+
+      <!-- Admin Authentication Gate -->
+      <form id="admin-login-form" onsubmit="handleAdminLogin(event)" class="py-6 max-w-sm mx-auto w-full space-y-4">
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-amber-300 mb-1">Admin Username</label>
+          <input type="text" id="admin-username-input" required autocomplete="off" placeholder="Enter admin username" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 focus:border-amber-400 focus:outline-none text-white text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-amber-300 mb-1">Admin Password</label>
+          <input type="password" id="admin-password-input" required placeholder="Enter admin password" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 focus:border-amber-400 focus:outline-none text-white text-sm" />
+        </div>
+        <button type="submit" class="w-full py-3 rounded-xl font-extrabold text-slate-950 bg-gradient-to-r from-amber-400 to-orange-500 hover:brightness-110 transition shadow-lg text-xs sm:text-sm">
+          🔓 Unlock User Database
+        </button>
+      </form>
+
+      <!-- Authenticated Admin User Data Dashboard -->
+      <div id="admin-dashboard-view" class="hidden flex-1 overflow-y-auto pt-4 space-y-4 pr-1"></div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. BREEDS, FEED ITEMS & IN-MEMORY MULTI-PLAYER SESSION STATE
+    // =========================================================================
+    const FIVE_HOURS_MS = 5 * 60 * 60 * 1000;
+    const DAILY_INTERVAL_MS = 24 * 60 * 60 * 1000;
+
+    const PIGEON_BREEDS = [
+      { id: 'homer', name: 'Belgian Racing Homer', rarity: 'Common', price: 110, bodyColor: 0x64748b, neckColor: 0x0f766e, wingBarColor: 0x1e293b, tailColor: 0x334155, crest: false, fantail: false, desc: 'Fast, muscular homing athlete with iridescent teal neck.' },
+      { id: 'roller', name: 'Birmingham Roller', rarity: 'Uncommon', price: 160, bodyColor: 0x7c2d12, neckColor: 0x451a03, wingBarColor: 0xf8fafc, tailColor: 0x431407, crest: false, fantail: false, desc: 'Acrobatic flyer famous for rapid mid-air somersaults.' },
+      { id: 'fantail', name: 'Indian White Fantail', rarity: 'Rare', price: 240, bodyColor: 0xf8fafc, neckColor: 0xe2e8f0, wingBarColor: 0xcbd5e1, tailColor: 0xffffff, crest: false, fantail: true, desc: 'Show pigeon with a majestic 28-feather fanned tail.' },
+      { id: 'jacobin', name: 'Royal Jacobin', rarity: 'Epic', price: 320, bodyColor: 0x18181b, neckColor: 0xfef08a, wingBarColor: 0xd4d4d8, tailColor: 0xf8fafc, crest: true, fantail: false, desc: 'Regal feathered hood framing its head like a royal crown.' },
+      { id: 'lahore', name: 'Shirazi Lahore', rarity: 'Rare', price: 220, bodyColor: 0xf1f5f9, neckColor: 0x1e3a8a, wingBarColor: 0x1d4ed8, tailColor: 0x1e293b, crest: false, fantail: false, desc: 'Striking contrasting mantle and pure white breast.' },
+      { id: 'archangel', name: 'Copper Archangel', rarity: 'Legendary', price: 420, bodyColor: 0xb45309, neckColor: 0xd97706, wingBarColor: 0x064e3b, tailColor: 0x022c22, crest: true, fantail: false, desc: 'Metallic burnished copper plumage with emerald wings.' }
+    ];
+
+    const FEED_ITEMS = [
+      { id: 'grain', name: 'Daily Millet & Corn', price: 30, hungerRestore: 35, energyRestore: 20, icon: '🌾', desc: 'Balanced daily grains for steady loft health.' },
+      { id: 'protein', name: 'Breeder Pea Mix', price: 65, hungerRestore: 60, energyRestore: 45, icon: '🫛', desc: 'High-protein peas & lentils for strong breeding pairs.' },
+      { id: 'tonic', name: 'Sky-Endurance Elixir', price: 100, hungerRestore: 90, energyRestore: 100, icon: '⚡', desc: 'Electrolyte seeds for peak long-distance flight.' }
+    ];
+
+    const CITY_PLOTS = [
+      { x: -34, z: -26, height: 14, color: 0xf97316, accent: 0xfef3c7 }, // Warm Terracotta & Cream
+      { x: 34, z: -26, height: 16, color: 0x0ea5e9, accent: 0xe0f2fe },  // Sky Azure & Ice
+      { x: -34, z: 26, height: 15, color: 0x10b981, accent: 0xd1fae5 },  // Emerald Mint & Ivory
+      { x: 34, z: 26, height: 13, color: 0xf43f5e, accent: 0xffe4e6 },   // Coral Rose & Blush
+      { x: 0, z: -48, height: 18, color: 0x8b5cf6, accent: 0xede9fe },   // Royal Violet & Lavender
+      { x: 0, z: 48, height: 14, color: 0xeab308, accent: 0xfef9c3 },    // Marigold Gold & Warm White
+      { x: -64, z: 0, height: 17, color: 0x06b6d4, accent: 0xcffafe },   // Turquoise & Pearl
+      { x: 64, z: 0, height: 15, color: 0xec4899, accent: 0xfce7f3 }     // Magenta Pink & Cream
+    ];
+
+    const sessionState = {
+      users: {},
+      loggedInUserId: null,
+      viewingUserId: null
+    };
+
+    let authMode = 'register'; // 'register' | 'login'
+    let idbHandle = null;
+    const IDB_NAME = 'SkyLoft3D_ShoyabMogal_DB';
+    const IDB_STORE = 'users_store';
+
+    function initInbuiltDatabase() {
+      return new Promise(resolve => {
+        if (!window.indexedDB) {
+          resolve(null);
+          return;
+        }
+        try {
+          const req = indexedDB.open(IDB_NAME, 1);
+          req.onupgradeneeded = e => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(IDB_STORE)) {
+              db.createObjectStore(IDB_STORE, { keyPath: 'instagramId' });
+            }
+          };
+          req.onsuccess = e => {
+            idbHandle = e.target.result;
+            resolve(idbHandle);
+          };
+          req.onerror = () => resolve(null);
+        } catch (err) {
+          resolve(null);
+        }
+      });
+    }
+
+    function loadAllUsersFromDatabase() {
+      return new Promise(resolve => {
+        if (!idbHandle) {
+          resolve([]);
+          return;
+        }
+        try {
+          const tx = idbHandle.transaction(IDB_STORE, 'readonly');
+          const store = tx.objectStore(IDB_STORE);
+          const req = store.getAll();
+          req.onsuccess = () => resolve(req.result || []);
+          req.onerror = () => resolve([]);
+        } catch (err) {
+          resolve([]);
+        }
+      });
+    }
+
+    function persistAllUsersToDatabase() {
+      if (!idbHandle) return;
+      try {
+        const tx = idbHandle.transaction(IDB_STORE, 'readwrite');
+        const store = tx.objectStore(IDB_STORE);
+        Object.values(sessionState.users).forEach(u => {
+          store.put(JSON.parse(JSON.stringify(u)));
+        });
+      } catch (err) {}
+    }
+
+    let activeTab = 'loft';
+    let drawerMinimized = false;
+    let soundEnabled = true;
+    let audioCtx = null;
+    let isAdminAuthenticated = false;
+
+    const ADMIN_CREDENTIALS = {
+      username: 'shoyab55555',
+      password: 'shoyab@2006'
+    };
+
+    // =========================================================================
+    // 2. AUDIO SYNTHESIZER (WEB AUDIO API)
+    // =========================================================================
+    function playTone(freq, type = 'sine', duration = 0.15, vol = 0.08) {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    function playWhistleSound() {
+      playTone(1350, 'sine', 0.14, 0.09);
+      setTimeout(() => playTone(1850, 'sine', 0.24, 0.09), 130);
+    }
+
+    function playCooSound() {
+      playTone(340, 'triangle', 0.22, 0.07);
+      setTimeout(() => playTone(280, 'triangle', 0.28, 0.06), 190);
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById('btn-sound').textContent = soundEnabled ? '🔊' : '🔇';
+      showToast(soundEnabled ? 'Sound effects enabled' : 'Sound muted', 'info');
+    }
+
+    // =========================================================================
+    // 3. HELPERS & IN-MEMORY MULTI-USER SEEDING
+    // =========================================================================
+    function uid(prefix = 'id') {
+      return `${prefix}_${Math.random().toString(36).slice(2, 9)}`;
+    }
+
+    function createPigeonEntity(breedId, gender, customName = null, ageStage = 'Adult') {
+      const breed = PIGEON_BREEDS.find(b => b.id === breedId) || PIGEON_BREEDS[0];
+      const namesM = ['Sultan', 'Raja', 'Badshah', 'Sheru', 'Zorro', 'Falcon', 'Cloud', 'Nawab'];
+      const namesF = ['Rani', 'Noor', 'Moti', 'Sitara', 'Chandi', 'Bella', 'Pearl', 'Pari'];
+      const pool = gender === 'Male' ? namesM : namesF;
+      return {
+        id: uid('pg'),
+        name: customName || `${pool[Math.floor(Math.random() * pool.length)]}`,
+        breedId: breed.id,
+        gender,
+        ageStage,
+        hunger: 88,
+        energy: 95,
+        status: 'loft',
+        pairBoxId: null,
+        bornAt: Date.now()
+      };
+    }
+
+    function createLoftObject(loftNumber) {
+      return {
+        id: uid('loft'),
+        name: `Loft #${loftNumber}`,
+        boxes: [
+          { id: uid('box'), label: `Box ${loftNumber}-A`, maleId: null, femaleId: null, eggCount: 0, laidAt: null, hatchAt: null },
+          { id: uid('box'), label: `Box ${loftNumber}-B`, maleId: null, femaleId: null, eggCount: 0, laidAt: null, hatchAt: null },
+          { id: uid('box'), label: `Box ${loftNumber}-C`, maleId: null, femaleId: null, eggCount: 0, laidAt: null, hatchAt: null },
+          { id: uid('box'), label: `Box ${loftNumber}-D`, maleId: null, femaleId: null, eggCount: 0, laidAt: null, hatchAt: null }
+        ]
+      };
+    }
+
+    function createUserAccount(rawId, starterBreedId = null, autoPair = false) {
+      const cleanId = rawId.replace(/^@+/, '').trim().toLowerCase();
+      const usedPlots = new Set(Object.values(sessionState.users).map(u => u.plotIndex));
+      let plotIndex = 0;
+      while (usedPlots.has(plotIndex) && plotIndex < CITY_PLOTS.length - 1) {
+        plotIndex++;
+      }
+
+      const chosenBreed = starterBreedId
+        ? PIGEON_BREEDS.find(b => b.id === starterBreedId) || PIGEON_BREEDS[0]
+        : PIGEON_BREEDS[Math.floor(Math.random() * PIGEON_BREEDS.length)];
+
+      const malePigeon = createPigeonEntity(chosenBreed.id, 'Male');
+      const femalePigeon = createPigeonEntity(chosenBreed.id, 'Female');
+      const loft1 = createLoftObject(1);
+
+      if (autoPair) {
+        loft1.boxes[0].maleId = malePigeon.id;
+        loft1.boxes[0].femaleId = femalePigeon.id;
+        loft1.boxes[0].eggCount = 2;
+        loft1.boxes[0].laidAt = Date.now() - 45 * 60 * 1000;
+        loft1.boxes[0].hatchAt = loft1.boxes[0].laidAt + FIVE_HOURS_MS;
+        malePigeon.pairBoxId = loft1.boxes[0].id;
+        femalePigeon.pairBoxId = loft1.boxes[0].id;
+      }
+
+      const user = {
+        instagramId: cleanId,
+        plotIndex,
+        tokens: 200,
+        lastDailyClaimAt: Date.now(),
+        doorOpen: true,
+        lofts: [loft1],
+        pigeons: [malePigeon, femalePigeon]
+      };
+
+      sessionState.users[cleanId] = user;
+      persistAllUsersToDatabase();
+      return user;
+    }
+
+    function seedInitialCityNeighbors() {
+      if (Object.keys(sessionState.users).length > 0) return;
+
+      const u1 = createUserAccount('arjun_lofts', 'fantail', true);
+      u1.pigeons.push(createPigeonEntity('homer', 'Male', 'Thunder'));
+      u1.pigeons[2].status = 'flying';
+
+      const u2 = createUserAccount('kabootar_king_pune', 'roller', true);
+      u2.pigeons.push(createPigeonEntity('roller', 'Female', 'Bijli'));
+      u2.pigeons[2].status = 'flying';
+
+      const u3 = createUserAccount('sky_flyer_99', 'archangel', false);
+      u3.pigeons.push(createPigeonEntity('jacobin', 'Male', 'Kohinoor'));
+
+      const u4 = createUserAccount('royal_tumblers', 'lahore', true);
+      u4.pigeons.push(createPigeonEntity('lahore', 'Male', 'Shahi'));
+      u4.pigeons[2].status = 'flying';
+      persistAllUsersToDatabase();
+    }
+
+    function seedInitialCityNeighbors() {
+      const u1 = createUserAccount('arjun_lofts', 'fantail', true);
+      u1.pigeons.push(createPigeonEntity('homer', 'Male', 'Thunder'));
+      u1.pigeons[2].status = 'flying';
+
+      const u2 = createUserAccount('kabootar_king_pune', 'roller', true);
+      u2.pigeons.push(createPigeonEntity('roller', 'Female', 'Bijli'));
+      u2.pigeons[2].status = 'flying';
+
+      const u3 = createUserAccount('sky_flyer_99', 'archangel', false);
+      u3.pigeons.push(createPigeonEntity('jacobin', 'Male', 'Kohinoor'));
+
+      const u4 = createUserAccount('royal_tumblers', 'lahore', true);
+      u4.pigeons.push(createPigeonEntity('lahore', 'Male', 'Shahi'));
+      u4.pigeons[2].status = 'flying';
+    }
+
+    function getLoggedInUser() {
+      return sessionState.users[sessionState.loggedInUserId] || null;
+    }
+
+    function getViewingUser() {
+      return sessionState.users[sessionState.viewingUserId] || getLoggedInUser();
+    }
+
+    function isVisitorReadOnly() {
+      return Boolean(
+        sessionState.loggedInUserId &&
+        sessionState.viewingUserId &&
+        sessionState.loggedInUserId !== sessionState.viewingUserId
+      );
+    }
+
+    function guardReadOnlyAction() {
+      if (isVisitorReadOnly()) {
+        showToast('Read-Only Visitor Mode: You can only view pigeons here. Return to your loft to manage your flock.', 'error');
+        return true;
+      }
+      return false;
+    }
+
+    function ensureLoftSpaceForUser(user) {
+      const wasBigCage = Boolean(user.hasBigCage);
+      if (user.pigeons.length > 10 && !user.hasBigCage) {
+        user.hasBigCage = true;
+        showToast('🏰 Population exceeded 10 pigeons! Upgraded to a BIG AVIARY CAGE with extra space & pair boxes!', 'success');
+      }
+      const totalCapacity = user.lofts.length * 8;
+      if (user.pigeons.length > totalCapacity) {
+        const neededLofts = Math.ceil(user.pigeons.length / 8);
+        while (user.lofts.length < neededLofts) {
+          user.lofts.push(createLoftObject(user.lofts.length + 1));
+          showToast(`🏗️ Flock space full! Added ${user.lofts[user.lofts.length - 1].name} (+4 Pair Boxes).`, 'success');
+        }
+      }
+      if (!wasBigCage && user.hasBigCage) {
+        rebuildCityScene();
+      }
+      persistAllUsersToDatabase();
+    }
+
+    // =========================================================================
+    // 4. THREE.JS 3D REALISTIC CITY, LOFTS & ANATOMICAL PIGEON MODELS
+    // =========================================================================
+    let scene, camera, renderer, cityGroup;
+    let pigeonMeshes = {};
+    let doorMeshesByUser = {};
+    let plotWorldAnchors = {};
+    let skyClouds = [];
+
+    const camState = {
+      target: new THREE.Vector3(-34, 15, -26),
+      theta: 0.65,
+      phi: 1.05,
+      radius: 22,
+      isDragging: false,
+      prevX: 0,
+      prevY: 0,
+      pinchDist: 0
+    };
+
+    function initThreeJS() {
+      const container = document.getElementById('canvas-container');
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x7dd3fc);
+      scene.fog = new THREE.FogExp2(0xbae6fd, 0.0032);
+
+      camera = new THREE.PerspectiveCamera(48, container.clientWidth / container.clientHeight, 0.1, 500);
+      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setSize(container.clientWidth, container.clientHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.15;
+      container.appendChild(renderer.domElement);
+
+      // Bright Daylight Sky Lighting
+      const hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x166534, 1.05);
+      scene.add(hemiLight);
+
+      const sunLight = new THREE.DirectionalLight(0xfffbeb, 1.55);
+      sunLight.position.set(70, 95, 55);
+      sunLight.castShadow = true;
+      sunLight.shadow.mapSize.width = 2048;
+      sunLight.shadow.mapSize.height = 2048;
+      sunLight.shadow.camera.near = 10;
+      sunLight.shadow.camera.far = 260;
+      const d = 105;
+      sunLight.shadow.camera.left = -d;
+      sunLight.shadow.camera.right = d;
+      sunLight.shadow.camera.top = d;
+      sunLight.shadow.camera.bottom = -d;
+      scene.add(sunLight);
+
+      // Realistic Gradient Sky Dome with Sun & Fluffy Drifting Clouds
+      const skyCanvas = document.createElement('canvas');
+      skyCanvas.width = 32;
+      skyCanvas.height = 256;
+      const sCtx = skyCanvas.getContext('2d');
+      const skyGrad = sCtx.createLinearGradient(0, 0, 0, 256);
+      skyGrad.addColorStop(0.0, '#0284c7');
+      skyGrad.addColorStop(0.42, '#38bdf8');
+      skyGrad.addColorStop(0.55, '#bae6fd');
+      skyGrad.addColorStop(0.65, '#fef3c7');
+      skyGrad.addColorStop(1.0, '#64748b');
+      sCtx.fillStyle = skyGrad;
+      sCtx.fillRect(0, 0, 32, 256);
+
+      const skyTex = new THREE.CanvasTexture(skyCanvas);
+      const skyGeo = new THREE.SphereGeometry(280, 32, 24);
+      const skyMat = new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false });
+      scene.add(new THREE.Mesh(skyGeo, skyMat));
+
+      const sunOrb = new THREE.Mesh(
+        new THREE.SphereGeometry(10, 24, 24),
+        new THREE.MeshBasicMaterial({ color: 0xfef08a, fog: false })
+      );
+      sunOrb.position.set(115, 105, 90);
+      scene.add(sunOrb);
+
+      const sunHalo = new THREE.Mesh(
+        new THREE.SphereGeometry(17, 24, 24),
+        new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.25, fog: false })
+      );
+      sunHalo.position.copy(sunOrb.position);
+      scene.add(sunHalo);
+
+      // Volumetric 3D Fluffy Clouds drifting across the sky
+      skyClouds = [];
+      const cloudMat = new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        roughness: 0.95,
+        metalness: 0.0,
+        transparent: true,
+        opacity: 0.92
+      });
+      const cloudPositions = [
+        [-85, 58, -70], [-25, 66, -95], [45, 60, -80], [95, 64, -40],
+        [-95, 62, 20], [-30, 70, 35], [35, 56, 45], [88, 68, 75],
+        [0, 74, -20], [-60, 55, 85], [65, 61, -110]
+      ];
+      cloudPositions.forEach(([cx, cy, cz], i) => {
+        const cloud = new THREE.Group();
+        cloud.position.set(cx, cy, cz);
+        const puffs = [
+          [0, 0, 0, 5.2],
+          [4.2, -0.6, 1.1, 3.8],
+          [-4.4, -0.5, -0.8, 4.1],
+          [1.8, 1.5, -1.2, 3.6],
+          [-2.1, 1.2, 1.4, 3.4]
+        ];
+        puffs.forEach(([px, py, pz, r]) => {
+          const puff = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 1), cloudMat);
+          puff.position.set(px, py, pz);
+          puff.scale.set(1.25, 0.72, 1.05);
+          cloud.add(puff);
+        });
+        cloud.userData = { speed: 1.4 + (i % 4) * 0.45 };
+        scene.add(cloud);
+        skyClouds.push(cloud);
+      });
+
+      // Realistic Gray City Ground & Concrete Plaza
+      const grassGround = new THREE.Mesh(
+        new THREE.PlaneGeometry(420, 420),
+        new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.92 })
+      );
+      grassGround.rotation.x = -Math.PI / 2;
+      grassGround.receiveShadow = true;
+      scene.add(grassGround);
+
+      // Textured Gray Concrete Courtyards & Blocks
+      const lawnMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.95 });
+      [
+        [-17, -13, 18, 14], [17, -13, 18, 14], [-17, 13, 18, 14], [17, 13, 18, 14],
+        [-50, -35, 22, 22], [50, -35, 22, 22], [-50, 35, 22, 22], [50, 35, 22, 22]
+      ].forEach(([lx, lz, lw, ld]) => {
+        const patch = new THREE.Mesh(new THREE.BoxGeometry(lw, 0.08, ld), lawnMat);
+        patch.position.set(lx, 0.04, lz);
+        patch.receiveShadow = true;
+        scene.add(patch);
+      });
+
+      // Asphalt City Roads & Sidewalks
+      const roadMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.85 });
+      const stripeMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+      [-34, 0, 34].forEach(coord => {
+        const roadX = new THREE.Mesh(new THREE.BoxGeometry(260, 0.06, 5.2), roadMat);
+        roadX.position.set(0, 0.03, coord + 13);
+        roadX.receiveShadow = true;
+        scene.add(roadX);
+
+        const roadZ = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.06, 260), roadMat);
+        roadZ.position.set(coord + 17, 0.03, 0);
+        roadZ.receiveShadow = true;
+        scene.add(roadZ);
+
+        const lineX = new THREE.Mesh(new THREE.BoxGeometry(260, 0.07, 0.2), stripeMat);
+        lineX.position.set(0, 0.04, coord + 13);
+        scene.add(lineX);
+      });
+
+      // Lush City Trees along Boulevards & Parks
+      const trunkMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.9 });
+      const leafGreens = [0x15803d, 0x16a34a, 0x22c55e, 0x4ade80];
+      const treeCoords = [
+        [-22, -16], [-12, -16], [12, -16], [22, -16],
+        [-22, 10], [-12, 10], [12, 10], [22, 10],
+        [-48, -22], [-48, -32], [48, -22], [48, -32],
+        [-48, 22], [-48, 32], [48, 22], [48, 32],
+        [-20, -42], [20, -42], [-20, 42], [20, 42],
+        [-75, -18], [-75, 18], [75, -18], [75, 18]
+      ];
+      treeCoords.forEach(([tx, tz], idx) => {
+        const tree = new THREE.Group();
+        tree.position.set(tx, 0, tz);
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.48, 3.2, 8), trunkMat);
+        trunk.position.y = 1.6;
+        trunk.castShadow = true;
+        tree.add(trunk);
+
+        const canopyMat = new THREE.MeshStandardMaterial({ color: leafGreens[idx % leafGreens.length], roughness: 0.8 });
+        const crown1 = new THREE.Mesh(new THREE.DodecahedronGeometry(2.2, 1), canopyMat);
+        crown1.position.y = 3.8;
+        crown1.castShadow = true;
+        tree.add(crown1);
+
+        const crown2 = new THREE.Mesh(new THREE.DodecahedronGeometry(1.5, 1), canopyMat);
+        crown2.position.set(0.9, 4.7, 0.6);
+        crown2.castShadow = true;
+        tree.add(crown2);
+
+        scene.add(tree);
+      });
+
+      cityGroup = new THREE.Group();
+      scene.add(cityGroup);
+
+      bindViewportControls(renderer.domElement);
+      window.addEventListener('resize', onWindowResize);
+    }
+
+    function createRealisticPigeonMesh(pigeon) {
+      const breed = PIGEON_BREEDS.find(b => b.id === pigeon.breedId) || PIGEON_BREEDS[0];
+      const root = new THREE.Group();
+
+      const bodyMat = new THREE.MeshStandardMaterial({ color: breed.bodyColor, roughness: 0.58, metalness: 0.08 });
+      const neckMat = new THREE.MeshStandardMaterial({ color: breed.neckColor, roughness: 0.35, metalness: 0.38 });
+      const wingMat = new THREE.MeshStandardMaterial({ color: breed.wingBarColor, roughness: 0.55 });
+      const tailMat = new THREE.MeshStandardMaterial({ color: breed.tailColor, roughness: 0.62 });
+      const beakMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4 });
+      const cereMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.5 });
+      const footMat = new THREE.MeshStandardMaterial({ color: 0xf43f5e, roughness: 0.5 });
+
+      // Sculpted Torso
+      const torso = new THREE.Mesh(new THREE.SphereGeometry(0.24, 18, 14), bodyMat);
+      torso.scale.set(0.88, 0.92, 1.48);
+      torso.position.set(0, 0.28, 0);
+      torso.castShadow = true;
+      root.add(torso);
+
+      // Iridescent Neck & Chest
+      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.17, 0.24, 14), neckMat);
+      neck.position.set(0, 0.44, 0.22);
+      neck.rotation.x = -0.25;
+      neck.castShadow = true;
+      root.add(neck);
+
+      // Head
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.125, 16, 14), neckMat);
+      head.position.set(0, 0.56, 0.28);
+      head.castShadow = true;
+      root.add(head);
+
+      // Optional Jacobin / Archangel Feathered Crest Hood
+      if (breed.crest) {
+        const crest = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.045, 10, 18, Math.PI * 1.25), tailMat);
+        crest.position.set(0, 0.54, 0.23);
+        crest.rotation.y = Math.PI / 2;
+        root.add(crest);
+      }
+
+      // White Nose Cere & Tapered Beak
+      const cere = new THREE.Mesh(new THREE.SphereGeometry(0.032, 10, 10), cereMat);
+      cere.position.set(0, 0.55, 0.39);
+      root.add(cere);
+
+      const beak = new THREE.Mesh(new THREE.ConeGeometry(0.028, 0.11, 10), beakMat);
+      beak.rotation.x = Math.PI / 2;
+      beak.position.set(0, 0.53, 0.44);
+      root.add(beak);
+
+      // Orange-Iris Eyes
+      const eyeMat = new THREE.MeshBasicMaterial({ color: 0xf97316 });
+      const pupilMat = new THREE.MeshBasicMaterial({ color: 0x090d16 });
+      [-1, 1].forEach(side => {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.024, 10, 10), eyeMat);
+        eye.position.set(side * 0.098, 0.57, 0.31);
+        root.add(eye);
+        const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.013, 8, 8), pupilMat);
+        pupil.position.set(side * 0.112, 0.57, 0.315);
+        root.add(pupil);
+      });
+
+      // Articulated Left & Right Wings (Inner Coverts + Outer Primaries)
+      const leftWingPivot = new THREE.Group();
+      leftWingPivot.position.set(-0.18, 0.35, 0.08);
+      const lInner = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.035, 0.28), bodyMat);
+      lInner.position.set(-0.16, 0, -0.06);
+      const lOuter = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.025, 0.22), wingMat);
+      lOuter.position.set(-0.44, -0.01, -0.10);
+      leftWingPivot.add(lInner, lOuter);
+      root.add(leftWingPivot);
+
+      const rightWingPivot = new THREE.Group();
+      rightWingPivot.position.set(0.18, 0.35, 0.08);
+      const rInner = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.035, 0.28), bodyMat);
+      rInner.position.set(0.16, 0, -0.06);
+      const rOuter = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.025, 0.22), wingMat);
+      rOuter.position.set(0.44, -0.01, -0.10);
+      rightWingPivot.add(rInner, rOuter);
+      root.add(rightWingPivot);
+
+      // Tail Feathers (Standard or Majestic Indian Fantail Fan)
+      const tailGroup = new THREE.Group();
+      tailGroup.position.set(0, 0.24, -0.32);
+      if (breed.fantail) {
+        for (let i = -4; i <= 4; i++) {
+          const feather = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.34, 0.025), tailMat);
+          feather.position.set(i * 0.045, 0.14, -0.08);
+          feather.rotation.z = -i * 0.14;
+          feather.rotation.x = -0.32;
+          tailGroup.add(feather);
+        }
+      } else {
+        const tailFan = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.03, 0.34), tailMat);
+        tailFan.position.set(0, -0.02, -0.14);
+        tailFan.rotation.x = 0.14;
+        tailGroup.add(tailFan);
+      }
+      root.add(tailGroup);
+
+      // Pink Legs & Feet
+      [-0.08, 0.08].forEach(lx => {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.16, 8), footMat);
+        leg.position.set(lx, 0.08, 0.02);
+        root.add(leg);
+        const foot = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.02, 0.09), footMat);
+        foot.position.set(lx, 0.01, 0.04);
+        root.add(foot);
+      });
+
+      const scale = pigeon.ageStage === 'Squab' ? 0.68 : (pigeon.gender === 'Male' ? 1.05 : 0.95);
+      root.scale.setScalar(scale);
+
+      root.userData = {
+        pigeonId: pigeon.id,
+        leftWingPivot,
+        rightWingPivot,
+        tailGroup,
+        head,
+        neck,
+        phase: Math.random() * Math.PI * 2,
+        orbitRadius: 8 + Math.random() * 12,
+        orbitSpeed: (0.42 + Math.random() * 0.28) * (Math.random() > 0.5 ? 1 : -1),
+        altitudeOffset: 8 + Math.random() * 11,
+        isRoller: breed.id === 'roller',
+        rollTimer: Math.random() * 6,
+        prevPos: new THREE.Vector3(),
+        surfaceTargetX: 0,
+        surfaceTargetZ: 0,
+        surfaceWaitTimer: Math.random() * 2,
+        insideSlotX: 0,
+        insideSlotZ: 0
+      };
+
+      return root;
+    }
+
+    function rebuildCityScene() {
+      if (!cityGroup) return;
+      while (cityGroup.children.length > 0) {
+        cityGroup.remove(cityGroup.children[0]);
+      }
+      pigeonMeshes = {};
+      doorMeshesByUser = {};
+      plotWorldAnchors = {};
+
+      const usersByPlot = {};
+      Object.values(sessionState.users).forEach(u => {
+        usersByPlot[u.plotIndex] = u;
+      });
+
+      CITY_PLOTS.forEach((plot, index) => {
+        const owner = usersByPlot[index] || null;
+        const bGroup = new THREE.Group();
+        bGroup.position.set(plot.x, 0, plot.z);
+
+        // Colorful Apartment Tower Body
+        const building = new THREE.Mesh(
+          new THREE.BoxGeometry(15, plot.height, 15),
+          new THREE.MeshStandardMaterial({ color: plot.color, roughness: 0.72 })
+        );
+        building.position.y = plot.height / 2;
+        building.castShadow = true;
+        building.receiveShadow = true;
+        bGroup.add(building);
+
+        // Cream/Pastel Accent Cornice Band & Rooftop Terrace Deck
+        const cornice = new THREE.Mesh(
+          new THREE.BoxGeometry(15.6, 0.7, 15.6),
+          new THREE.MeshStandardMaterial({ color: plot.accent, roughness: 0.65 })
+        );
+        cornice.position.y = plot.height - 0.1;
+        bGroup.add(cornice);
+
+        const roofDeck = new THREE.Mesh(
+          new THREE.BoxGeometry(14.6, 0.35, 14.6),
+          new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.88 })
+        );
+        roofDeck.position.y = plot.height + 0.25;
+        roofDeck.receiveShadow = true;
+        bGroup.add(roofDeck);
+
+        // Rooftop Parapet Wall
+        const parapetMat = new THREE.MeshStandardMaterial({ color: plot.accent, roughness: 0.75 });
+        const pFront = new THREE.Mesh(new THREE.BoxGeometry(15, 0.9, 0.35), parapetMat);
+        pFront.position.set(0, plot.height + 0.7, 7.3);
+        const pBack = new THREE.Mesh(new THREE.BoxGeometry(15, 0.9, 0.35), parapetMat);
+        pBack.position.set(0, plot.height + 0.7, -7.3);
+        const pLeft = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.9, 15), parapetMat);
+        pLeft.position.set(-7.3, plot.height + 0.7, 0);
+        const pRight = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.9, 15), parapetMat);
+        pRight.position.set(7.3, plot.height + 0.7, 0);
+        bGroup.add(pFront, pBack, pLeft, pRight);
+
+        // Warm Apartment Windows on All 4 Facades
+        const winMat = new THREE.MeshStandardMaterial({
+          color: 0xfef08a,
+          emissive: 0xf59e0b,
+          emissiveIntensity: 0.32,
+          roughness: 0.2
+        });
+        const rows = Math.floor((plot.height - 3) / 3.2);
+        for (let r = 0; r < rows; r++) {
+          const wy = 2.6 + r * 3.1;
+          [-4.2, 0, 4.2].forEach(wx => {
+            const winF = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.5), winMat);
+            winF.position.set(wx, wy, 7.52);
+            const winB = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.5), winMat);
+            winB.position.set(wx, wy, -7.52);
+            winB.rotation.y = Math.PI;
+            const winL = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.5), winMat);
+            winL.position.set(-7.52, wy, wx);
+            winL.rotation.y = -Math.PI / 2;
+            const winR = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.5), winMat);
+            winR.position.set(7.52, wy, wx);
+            winR.rotation.y = Math.PI / 2;
+            bGroup.add(winF, winB, winL, winR);
+          });
+        }
+
+        // Rooftop Water Tank & Solar/AC Unit Props
+        const waterTank = new THREE.Mesh(
+          new THREE.CylinderGeometry(1.0, 1.0, 2.0, 14),
+          new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.45 })
+        );
+        waterTank.position.set(-5.2, plot.height + 1.4, -5.0);
+        waterTank.castShadow = true;
+        bGroup.add(waterTank);
+
+        if (owner) {
+          plotWorldAnchors[owner.instagramId] = new THREE.Vector3(plot.x, plot.height + 4.4, plot.z);
+          doorMeshesByUser[owner.instagramId] = [];
+
+          const isBigCage = owner.pigeons.length > 10 || Boolean(owner.hasBigCage);
+          owner.hasBigCage = isBigCage;
+          const cageScale = isBigCage ? 1.12 : 0.72; // Medium Cage (0.72) leaves generous rooftop space; upgrades to Big Cage (>10 pigeons)
+
+          // Build Realistic Wooden Rooftop Lofts (Medium Cage -> Big Aviary Cage when population > 10)
+          owner.lofts.forEach((loft, lIdx) => {
+            const offsetX = isBigCage
+              ? (lIdx % 2 === 0 ? -2.9 : 3.2) + (owner.lofts.length === 1 ? 2.9 : 0)
+              : (lIdx % 2 === 0 ? -3.4 : 3.4) + (owner.lofts.length === 1 ? 0.2 : 0);
+            const offsetZ = lIdx >= 2 ? -3.6 : -2.6;
+            const loftGroup = new THREE.Group();
+            loftGroup.position.set(offsetX, plot.height + 0.42, offsetZ);
+            loftGroup.scale.set(cageScale, cageScale, cageScale);
+
+            const cedarDark = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.78 });
+            const cedarLight = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.72 });
+            const interiorMat = new THREE.MeshStandardMaterial({ color: 0x1e1b18, roughness: 0.95 });
+            const wireBarMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.75, roughness: 0.3 });
+
+            // Solid Back, Left, Right Walls & Floor (Opaque Realistic Loft Structure)
+            const floor = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.16, 3.4), cedarDark);
+            floor.position.y = 0.08;
+            floor.castShadow = true;
+            floor.receiveShadow = true;
+            loftGroup.add(floor);
+
+            const backWall = new THREE.Mesh(new THREE.BoxGeometry(4.6, 2.5, 0.16), cedarDark);
+            backWall.position.set(0, 1.33, -1.62);
+            backWall.castShadow = true;
+            loftGroup.add(backWall);
+
+            [-2.22, 2.22].forEach(wx => {
+              const sideWall = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.5, 3.4), cedarLight);
+              sideWall.position.set(wx, 1.33, 0);
+              sideWall.castShadow = true;
+              loftGroup.add(sideWall);
+            });
+
+            // Interior Nesting Shelves (4 Pair Boxes Visible Inside + 3D Nest & Eggs When Paired)
+            const hDivider = new THREE.Mesh(new THREE.BoxGeometry(4.3, 0.1, 1.2), cedarLight);
+            hDivider.position.set(0, 1.35, -0.95);
+            loftGroup.add(hDivider);
+
+            const vDivider = new THREE.Mesh(new THREE.BoxGeometry(0.1, 2.4, 1.2), cedarLight);
+            vDivider.position.set(0, 1.33, -0.95);
+            loftGroup.add(vDivider);
+
+            const nestMat = new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.95 });
+            const eggMat = new THREE.MeshStandardMaterial({ color: 0xfefce8, roughness: 0.35 });
+            loft.boxes.forEach((box, bIdx) => {
+              if (box.maleId && box.femaleId) {
+                const bx = (bIdx % 2 === 0) ? -1.05 : 1.05;
+                const by = (bIdx < 2) ? 1.46 : 0.24;
+                const nestBowl = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.28, 0.12, 12), nestMat);
+                nestBowl.position.set(bx, by, -0.95);
+                loftGroup.add(nestBowl);
+
+                for (let e = 0; e < box.eggCount; e++) {
+                  const eggMesh = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 10), eggMat);
+                  eggMesh.scale.set(0.85, 1.25, 0.85);
+                  eggMesh.position.set(bx + (e === 0 ? -0.09 : 0.09), by + 0.08, -0.95);
+                  loftGroup.add(eggMesh);
+                }
+              }
+            });
+
+            // Dark Interior Shadow Backing
+            const innerBackdrop = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 2.3), interiorMat);
+            innerBackdrop.position.set(0, 1.33, -1.52);
+            loftGroup.add(innerBackdrop);
+
+            // Warm Interior Loft Lamp Glow so Pigeons & Eggs Inside Are Clearly Visible
+            const interiorLight = new THREE.PointLight(0xfef3c7, 0.85, 7);
+            interiorLight.position.set(0, 2.1, 0.2);
+            loftGroup.add(interiorLight);
+
+            // Front Slatted Aviary Wire Grille (Left & Right Fixed Panels)
+            [-1.55, 1.55].forEach(panelX => {
+              const frameTop = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.12, 0.12), cedarDark);
+              frameTop.position.set(panelX, 2.45, 1.62);
+              const frameBot = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.45, 0.12), cedarDark);
+              frameBot.position.set(panelX, 0.35, 1.62);
+              loftGroup.add(frameTop, frameBot);
+
+              for (let bx = -0.52; bx <= 0.52; bx += 0.26) {
+                const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 1.9, 6), wireBarMat);
+                bar.position.set(panelX + bx, 1.45, 1.62);
+                loftGroup.add(bar);
+              }
+            });
+
+            // Pitched Shingled Roof with Overhang & Ridge Beam
+            const roofLeft = new THREE.Mesh(
+              new THREE.BoxGeometry(2.7, 0.16, 3.8),
+              new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.65 })
+            );
+            roofLeft.position.set(-1.22, 2.82, 0);
+            roofLeft.rotation.z = 0.24;
+            roofLeft.castShadow = true;
+            loftGroup.add(roofLeft);
+
+            const roofRight = new THREE.Mesh(
+              new THREE.BoxGeometry(2.7, 0.16, 3.8),
+              new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.65 })
+            );
+            roofRight.position.set(1.22, 2.82, 0);
+            roofRight.rotation.z = -0.24;
+            roofRight.castShadow = true;
+            loftGroup.add(roofRight);
+
+            const ridgeCap = new THREE.Mesh(
+              new THREE.BoxGeometry(0.32, 0.16, 3.9),
+              new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.5 })
+            );
+            ridgeCap.position.set(0, 3.12, 0);
+            loftGroup.add(ridgeCap);
+
+            // Front Landing Perch Board & Steps
+            const landingBoard = new THREE.Mesh(
+              new THREE.BoxGeometry(4.2, 0.14, 0.95),
+              cedarLight
+            );
+            landingBoard.position.set(0, 0.95, 2.08);
+            landingBoard.castShadow = true;
+            loftGroup.add(landingBoard);
+
+            // Hinged Slatted Cage Gate (Center Doorway)
+            const doorPivot = new THREE.Group();
+            doorPivot.position.set(-0.9, 1.35, 1.62);
+            const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(1.8, 2.1, 0.08), cedarDark);
+            doorFrame.position.set(0.9, 0, 0);
+            doorPivot.add(doorFrame);
+
+            for (let dx = 0.25; dx <= 1.55; dx += 0.26) {
+              const dBar = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 1.85, 6), wireBarMat);
+              dBar.position.set(dx, 0, 0.02);
+              doorPivot.add(dBar);
+            }
+
+            doorPivot.rotation.y = owner.doorOpen ? -Math.PI * 0.68 : 0;
+            loftGroup.add(doorPivot);
+            doorMeshesByUser[owner.instagramId].push(doorPivot);
+            bGroup.add(loftGroup);
+          });
+
+          // Add Owner's Pigeons (Always Visible Inside Medium/Big Cage Behind Wire Grille or Roaming Freely Outside)
+          owner.pigeons.forEach((pg, pIdx) => {
+            const mesh = createRealisticPigeonMesh(pg);
+            const loftIdx = Math.min(owner.lofts.length - 1, Math.floor(pIdx / 8));
+            const offsetX = isBigCage
+              ? (loftIdx % 2 === 0 ? -2.9 : 3.2) + (owner.lofts.length === 1 ? 2.9 : 0)
+              : (loftIdx % 2 === 0 ? -3.4 : 3.4) + (owner.lofts.length === 1 ? 0.2 : 0);
+            const offsetZ = loftIdx >= 2 ? -3.6 : -2.6;
+            const loftCenterX = plot.x + offsetX;
+            const loftCenterZ = plot.z + offsetZ;
+            const slotInLoft = pIdx % 8;
+            const col = slotInLoft % 4;
+            const isUpperShelf = slotInLoft >= 4;
+            const insideX = loftCenterX + (col - 1.5) * 0.85 * cageScale;
+            const insideZ = loftCenterZ + (isUpperShelf ? -0.55 : 0.35) * cageScale;
+            const insideY = plot.height + 0.42 + (isUpperShelf ? 1.42 : 0.22) * cageScale;
+            const roamAngle = (pIdx / Math.max(1, owner.pigeons.length)) * Math.PI * 2;
+            const roamX = plot.x + Math.cos(roamAngle) * 4.2;
+            const roamZ = plot.z + 2.8 + Math.sin(roamAngle) * 2.8;
+
+            const isOutsideOrFlying = pg.status === 'flying' || owner.doorOpen;
+            const startX = isOutsideOrFlying ? roamX : insideX;
+            const startY = isOutsideOrFlying ? (plot.height + 0.45) : insideY;
+            const startZ = isOutsideOrFlying ? roamZ : insideZ;
+            mesh.position.set(startX, startY, startZ);
+            mesh.visible = true;
+
+            mesh.userData.plotX = plot.x;
+            mesh.userData.plotZ = plot.z;
+            mesh.userData.roofY = plot.height + 0.45;
+            mesh.userData.insideSlotX = insideX;
+            mesh.userData.insideSlotY = insideY;
+            mesh.userData.insideSlotZ = insideZ;
+            mesh.userData.surfaceTargetX = roamX;
+            mesh.userData.surfaceTargetZ = roamZ;
+            mesh.userData.cityCenterX = plot.x;
+            mesh.userData.cityCenterY = plot.height + 6;
+            mesh.userData.cityCenterZ = plot.z;
+            mesh.userData.prevPos.copy(mesh.position);
+            cityGroup.add(mesh);
+            pigeonMeshes[pg.id] = mesh;
+          });
+        }
+
+        cityGroup.add(bGroup);
+      });
+
+      updateFloatingRooftopLabels();
+    }
+
+    function updateFloatingRooftopLabels() {
+      const layer = document.getElementById('city-labels-layer');
+      if (!layer) return;
+      layer.innerHTML = '';
+
+      Object.values(sessionState.users).forEach(user => {
+        const badge = document.createElement('div');
+        badge.className = 'rooftop-badge';
+        badge.setAttribute('data-user-id', user.instagramId);
+        const isMe = user.instagramId === sessionState.loggedInUserId;
+        const isViewing = user.instagramId === sessionState.viewingUserId;
+        badge.innerHTML = `
+          <div onclick="visitPlayerLoft('${user.instagramId}')" class="px-2.5 py-1 rounded-xl text-[11px] font-extrabold shadow-lg border backdrop-blur-md transition hover:scale-105 ${
+            isMe
+              ? 'bg-emerald-950/90 text-emerald-300 border-emerald-400/60'
+              : isViewing
+              ? 'bg-amber-950/90 text-amber-300 border-amber-400/70'
+              : 'bg-slate-950/85 text-cyan-200 border-cyan-400/40'
+          }">
+            🕊️ @${user.instagramId} (${user.pigeons.length})
+          </div>
+        `;
+        layer.appendChild(badge);
+      });
+    }
+
+    function projectRooftopBadges() {
+      if (!camera || !renderer) return;
+      const w = renderer.domElement.clientWidth;
+      const h = renderer.domElement.clientHeight;
+
+      document.querySelectorAll('.rooftop-badge').forEach(badge => {
+        const userId = badge.getAttribute('data-user-id');
+        const anchor = plotWorldAnchors[userId];
+        if (!anchor) return;
+        const projected = anchor.clone().project(camera);
+        if (projected.z > 1) {
+          badge.style.opacity = '0';
+          return;
+        }
+        const sx = (projected.x * 0.5 + 0.5) * w;
+        const sy = (-projected.y * 0.5 + 0.5) * h;
+        badge.style.opacity = '1';
+        badge.style.left = `${sx}px`;
+        badge.style.top = `${sy}px`;
+      });
+    }
+
+    // =========================================================================
+    // 5. CAMERA PRESETS & TOUCH / MOUSE ORBIT CONTROLS
+    // =========================================================================
+    function focusCameraOnUser(user, preset = 'loft') {
+      if (!user) return;
+      const plot = CITY_PLOTS[user.plotIndex] || CITY_PLOTS[0];
+      if (preset === 'loft') {
+        camState.target.set(plot.x, plot.height + 1.8, plot.z + 0.8);
+        camState.radius = 15;
+        camState.phi = 1.08;
+      } else if (preset === 'city') {
+        camState.target.set(0, 12, 0);
+        camState.radius = 88;
+        camState.phi = 0.95;
+      } else if (preset === 'sky') {
+        camState.target.set(plot.x, plot.height + 12, plot.z);
+        camState.radius = 34;
+        camState.phi = 1.22;
+      }
+    }
+
+    function setCameraPreset(preset) {
+      ['loft', 'city', 'sky'].forEach(p => {
+        const btn = document.getElementById(`cam-btn-${p}`);
+        if (!btn) return;
+        if (p === preset) {
+          btn.className = 'px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-cyan-500/25 text-cyan-300 border border-cyan-400/40 transition';
+        } else {
+          btn.className = 'px-2.5 py-1.5 rounded-xl text-[11px] font-semibold text-slate-300 hover:bg-slate-800 transition';
+        }
+      });
+      focusCameraOnUser(getViewingUser(), preset);
+    }
+
+    function bindViewportControls(domEl) {
+      domEl.addEventListener('mousedown', e => {
+        camState.isDragging = true;
+        camState.prevX = e.clientX;
+        camState.prevY = e.clientY;
+      });
+      window.addEventListener('mousemove', e => {
+        if (!camState.isDragging) return;
+        const dx = e.clientX - camState.prevX;
+        const dy = e.clientY - camState.prevY;
+        camState.prevX = e.clientX;
+        camState.prevY = e.clientY;
+        camState.theta -= dx * 0.007;
+        camState.phi = Math.max(0.28, Math.min(1.45, camState.phi - dy * 0.007));
+      });
+      window.addEventListener('mouseup', () => { camState.isDragging = false; });
+
+      domEl.addEventListener('wheel', e => {
+        e.preventDefault();
+        camState.radius = Math.max(8, Math.min(140, camState.radius + e.deltaY * 0.03));
+      }, { passive: false });
+
+      domEl.addEventListener('touchstart', e => {
+        if (e.touches.length === 1) {
+          camState.isDragging = true;
+          camState.prevX = e.touches[0].clientX;
+          camState.prevY = e.touches[0].clientY;
+        } else if (e.touches.length === 2) {
+          camState.isDragging = false;
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          camState.pinchDist = Math.hypot(dx, dy);
+        }
+      }, { passive: true });
+
+      domEl.addEventListener('touchmove', e => {
+        if (e.touches.length === 1 && camState.isDragging) {
+          const dx = e.touches[0].clientX - camState.prevX;
+          const dy = e.touches[0].clientY - camState.prevY;
+          camState.prevX = e.touches[0].clientX;
+          camState.prevY = e.touches[0].clientY;
+          camState.theta -= dx * 0.008;
+          camState.phi = Math.max(0.28, Math.min(1.45, camState.phi - dy * 0.008));
+        } else if (e.touches.length === 2) {
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          const dist = Math.hypot(dx, dy);
+          if (camState.pinchDist > 0) {
+            const delta = camState.pinchDist - dist;
+            camState.radius = Math.max(8, Math.min(140, camState.radius + delta * 0.08));
+          }
+          camState.pinchDist = dist;
+        }
+      }, { passive: true });
+
+      domEl.addEventListener('touchend', () => {
+        camState.isDragging = false;
+        camState.pinchDist = 0;
+      });
+    }
+
+    function onWindowResize() {
+      const container = document.getElementById('canvas-container');
+      if (!container || !camera || !renderer) return;
+      camera.aspect = container.clientWidth / container.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(container.clientWidth, container.clientHeight);
+    }
+
+    // =========================================================================
+    // 6. 3D ANIMATION LOOP (FLIGHT PHYSICS, FLAPPING & SOMERSAULTS)
+    // =========================================================================
+    let lastFrameTime = performance.now();
+
+    function animate(now = performance.now()) {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+      lastFrameTime = now;
+      const elapsed = now * 0.001;
+
+      if (camera && renderer && scene) {
+        camera.position.x = camState.target.x + camState.radius * Math.sin(camState.phi) * Math.sin(camState.theta);
+        camera.position.y = camState.target.y + camState.radius * Math.cos(camState.phi);
+        camera.position.z = camState.target.z + camState.radius * Math.sin(camState.phi) * Math.cos(camState.theta);
+        camera.lookAt(camState.target);
+      }
+
+      // Gently drift sky clouds across the city horizon
+      skyClouds.forEach(cloud => {
+        cloud.position.x += cloud.userData.speed * dt;
+        if (cloud.position.x > 160) cloud.position.x = -160;
+      });
+
+      Object.values(sessionState.users).forEach(user => {
+        user.pigeons.forEach(pg => {
+          const mesh = pigeonMeshes[pg.id];
+          if (!mesh) return;
+          const ud = mesh.userData;
+
+          if (pg.status === 'flying') {
+            // Ensure pigeon reappears immediately when thrown into flight
+            mesh.visible = true;
+
+            // Smooth Figure-Eight & Thermal Soaring Flight Path
+            const t = elapsed * ud.orbitSpeed + ud.phase;
+            const targetX = ud.cityCenterX + Math.sin(t) * ud.orbitRadius;
+            const targetZ = ud.cityCenterZ + Math.sin(t * 2) * (ud.orbitRadius * 0.52);
+            const targetY = ud.cityCenterY + ud.altitudeOffset + Math.sin(t * 1.4 + ud.phase) * 2.1 + Math.cos(t * 0.7) * 1.2;
+
+            ud.prevPos.copy(mesh.position);
+            const lerpRate = Math.min(1, dt * 3.0);
+            mesh.position.x += (targetX - mesh.position.x) * lerpRate;
+            mesh.position.y += (targetY - mesh.position.y) * lerpRate;
+            mesh.position.z += (targetZ - mesh.position.z) * lerpRate;
+
+            const vx = mesh.position.x - ud.prevPos.x;
+            const vy = mesh.position.y - ud.prevPos.y;
+            const vz = mesh.position.z - ud.prevPos.z;
+            const horizSpeed = Math.hypot(vx, vz);
+
+            if (horizSpeed > 0.0005) {
+              const desiredYaw = Math.atan2(vx, vz);
+              let diff = desiredYaw - mesh.rotation.y;
+              while (diff > Math.PI) diff -= Math.PI * 2;
+              while (diff < -Math.PI) diff += Math.PI * 2;
+              mesh.rotation.y += diff * Math.min(1, dt * 6.5);
+
+              // Natural Climb/Dive Pitch & Turn Banking
+              const targetPitch = Math.max(-0.45, Math.min(0.45, -vy * 4.2));
+              mesh.rotation.x += (targetPitch - mesh.rotation.x) * Math.min(1, dt * 5.0);
+              const targetBank = Math.max(-0.55, Math.min(0.55, -diff * 1.6));
+              mesh.rotation.z += (targetBank - mesh.rotation.z) * Math.min(1, dt * 4.5);
+            }
+
+            // Realistic Flap-and-Glide Kinematics (Faster flaps when climbing, V-glide when descending)
+            const isClimbing = vy > 0.002;
+            const isGliding = !isClimbing && Math.sin(elapsed * 1.4 + ud.phase) > 0.35;
+            if (isGliding) {
+              ud.leftWingPivot.rotation.z += (-0.18 - ud.leftWingPivot.rotation.z) * Math.min(1, dt * 8);
+              ud.rightWingPivot.rotation.z += (0.18 - ud.rightWingPivot.rotation.z) * Math.min(1, dt * 8);
+              if (ud.tailGroup) ud.tailGroup.rotation.x = 0.24;
+            } else {
+              const flapFreq = isClimbing ? 17 : 12.5;
+              const flapAmp = isClimbing ? 0.82 : 0.62;
+              const wingAngle = Math.sin(elapsed * flapFreq + ud.phase) * flapAmp;
+              ud.leftWingPivot.rotation.z = -wingAngle;
+              ud.rightWingPivot.rotation.z = wingAngle;
+              if (ud.tailGroup) ud.tailGroup.rotation.x = 0.08;
+            }
+
+            // Birmingham Roller Mid-Air Somersaults
+            if (ud.isRoller) {
+              ud.rollTimer -= dt;
+              if (ud.rollTimer <= 0 && ud.rollTimer > -0.6) {
+                mesh.rotation.x += dt * 20;
+              } else if (ud.rollTimer <= -0.6) {
+                mesh.rotation.x = 0;
+                ud.rollTimer = 4.5 + Math.random() * 5;
+              }
+            }
+          } else if (user.doorOpen) {
+            // CAGE GATE IS OPEN: Pigeon reappears outside and roams freely across the rooftop surface!
+            mesh.visible = true;
+            ud.surfaceWaitTimer -= dt;
+            const dx = ud.surfaceTargetX - mesh.position.x;
+            const dz = ud.surfaceTargetZ - mesh.position.z;
+            const dist = Math.hypot(dx, dz);
+
+            if (dist < 0.25 || ud.surfaceWaitTimer <= 0) {
+              // Pick a new free-roaming waypoint across the open rooftop surface
+              ud.surfaceTargetX = ud.plotX + (Math.random() - 0.5) * 12.6;
+              ud.surfaceTargetZ = ud.plotZ - 0.6 + Math.random() * 7.2;
+              ud.surfaceWaitTimer = 2.2 + Math.random() * 3.5;
+            }
+
+            if (dist > 0.22) {
+              const walkSpeed = 1.35 * dt;
+              mesh.position.x += (dx / dist) * walkSpeed;
+              mesh.position.z += (dz / dist) * walkSpeed;
+              // Subtle walking bob & head-bobbing
+              mesh.position.y = ud.roofY + Math.abs(Math.sin(elapsed * 12 + ud.phase)) * 0.035;
+              const walkYaw = Math.atan2(dx, dz);
+              mesh.rotation.y += (walkYaw - mesh.rotation.y) * Math.min(1, dt * 6);
+              if (ud.head) ud.head.position.z = 0.28 + Math.sin(elapsed * 12 + ud.phase) * 0.035;
+            } else {
+              // Idle pecking & looking around on the rooftop surface
+              mesh.position.y = ud.roofY;
+              mesh.rotation.y += Math.sin(elapsed * 1.4 + ud.phase) * 0.012;
+              if (ud.head) ud.head.position.z = 0.28;
+            }
+
+            ud.leftWingPivot.rotation.z = 1.25;
+            ud.rightWingPivot.rotation.z = -1.25;
+            mesh.rotation.x = 0;
+            mesh.rotation.z = 0;
+          } else {
+            // CAGE GATE IS CLOSED / PUT INSIDE: Move pigeon onto its interior perch/floor inside the loft & keep it visible
+            mesh.visible = true;
+            const targetInsideY = ud.insideSlotY || (ud.roofY + 0.18);
+            mesh.position.x += (ud.insideSlotX - mesh.position.x) * Math.min(1, dt * 6.5);
+            mesh.position.y += (targetInsideY - mesh.position.y) * Math.min(1, dt * 6.5);
+            mesh.position.z += (ud.insideSlotZ - mesh.position.z) * Math.min(1, dt * 6.5);
+
+            ud.leftWingPivot.rotation.z = 1.28;
+            ud.rightWingPivot.rotation.z = -1.28;
+            mesh.rotation.x = 0;
+            mesh.rotation.z = 0;
+            mesh.rotation.y = Math.sin(elapsed * 1.1 + ud.phase) * 0.35;
+            if (ud.head) ud.head.position.z = 0.28;
+          }
+        });
+      });
+
+      projectRooftopBadges();
+      if (renderer && scene && camera) {
+        renderer.render(scene, camera);
+      }
+    }
+
+    // =========================================================================
+    // 7. LOGIN, VISITOR SEARCH, LOFT DOOR, FLIGHT & BREEDING LOGIC
+    // =========================================================================
+    function setAuthMode(mode) {
+      authMode = mode;
+      const regBtn = document.getElementById('auth-mode-register');
+      const logBtn = document.getElementById('auth-mode-login');
+      const label = document.getElementById('auth-input-label');
+      const submitBtn = document.getElementById('auth-submit-btn');
+      const alertBox = document.getElementById('auth-inline-alert');
+      if (alertBox) alertBox.classList.add('hidden');
+
+      if (mode === 'register') {
+        regBtn.className = 'py-2 rounded-xl text-xs font-extrabold bg-cyan-500/25 text-cyan-300 border border-cyan-400/40 transition';
+        logBtn.className = 'py-2 rounded-xl text-xs font-bold text-slate-400 hover:text-white transition';
+        label.textContent = 'Create Unique Instagram ID';
+        submitBtn.innerHTML = '<span>Create Loft & Enter City</span><span>→</span>';
+      } else {
+        logBtn.className = 'py-2 rounded-xl text-xs font-extrabold bg-emerald-500/25 text-emerald-300 border border-emerald-400/40 transition';
+        regBtn.className = 'py-2 rounded-xl text-xs font-bold text-slate-400 hover:text-white transition';
+        label.textContent = 'Enter Existing Instagram ID';
+        submitBtn.innerHTML = '<span>Login to Saved Loft</span><span>→</span>';
+      }
+    }
+
+    function showAuthAlert(msg) {
+      const alertBox = document.getElementById('auth-inline-alert');
+      if (!alertBox) return;
+      alertBox.textContent = msg;
+      alertBox.classList.remove('hidden');
+    }
+
+    document.getElementById('login-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const raw = document.getElementById('ig-handle-input').value.trim();
+      if (!raw) return;
+      const cleanId = raw.replace(/^@+/, '').trim().toLowerCase();
+      if (!cleanId) return;
+
+      const alertBox = document.getElementById('auth-inline-alert');
+      if (alertBox) alertBox.classList.add('hidden');
+
+      if (authMode === 'register') {
+        if (sessionState.users[cleanId]) {
+          playTone(220, 'sawtooth', 0.2, 0.08);
+          showAuthAlert(`⚠️ User "@${cleanId}" already exists! Please choose a different unique Instagram ID or switch to "Existing Login" to open your saved loft.`);
+          showToast(`User "@${cleanId}" already exists! Choose another username.`, 'error');
+          return;
+        }
+        loginAsInstagramUser(cleanId, true);
+      } else {
+        if (!sessionState.users[cleanId]) {
+          playTone(220, 'sawtooth', 0.2, 0.08);
+          showAuthAlert(`❌ No saved account found for "@${cleanId}". Switch to "New Account" to create it.`);
+          showToast(`User "@${cleanId}" not found!`, 'error');
+          return;
+        }
+        loginAsInstagramUser(cleanId, false);
+      }
+    });
+
+    function loginAsInstagramUser(rawId, createIfMissing = false) {
+      const cleanId = rawId.replace(/^@+/, '').trim().toLowerCase();
+      if (!cleanId) return;
+
+      let isNew = false;
+      if (!sessionState.users[cleanId]) {
+        if (!createIfMissing) {
+          showToast(`User "@${cleanId}" does not exist!`, 'error');
+          return;
+        }
+        createUserAccount(cleanId, null, false);
+        isNew = true;
+      }
+
+      sessionState.loggedInUserId = cleanId;
+      sessionState.viewingUserId = cleanId;
+      persistAllUsersToDatabase();
+
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('game-hud').classList.remove('hidden');
+
+      rebuildCityScene();
+      focusCameraOnUser(getLoggedInUser(), 'loft');
+      updateHUD();
+      renderActiveTab();
+      playCooSound();
+
+      if (isNew) {
+        showToast(`🎉 Account "@${cleanId}" created & saved! Received Loft #1 (4 Pair Boxes), 200 Tokens & 1 Starter Pair!`, 'success');
+      } else {
+        const u = getLoggedInUser();
+        showToast(`👋 Welcome back @${cleanId}! All ${u.pigeons.length} of your pigeons are safe in your loft.`, 'success');
+      }
+    }
+
+    function renderSessionPlayersList() {
+      const list = document.getElementById('session-players-list');
+      const count = document.getElementById('session-players-count');
+      if (!list || !count) return;
+      const users = Object.values(sessionState.users);
+      count.textContent = users.length;
+
+      list.innerHTML = users.map(u => `
+        <button type="button" onclick="loginAsInstagramUser('${u.instagramId}', false)" class="w-full px-3 py-2 rounded-xl bg-slate-900/80 hover:bg-slate-800 border border-slate-800 flex items-center justify-between text-left transition">
+          <span class="text-xs font-bold text-cyan-300">@${u.instagramId}</span>
+          <span class="text-[11px] text-slate-400">${u.pigeons.length} Pigeons • ${u.lofts.length} Loft</span>
+        </button>
+      `).join('');
+    }
+
+    function openSwitchAccountModal() {
+      renderSessionPlayersList();
+      document.getElementById('login-screen').classList.remove('hidden');
+    }
+
+    function searchAndVisitPlayer() {
+      const input = document.getElementById('player-search-input');
+      const query = input.value.replace(/^@+/, '').trim().toLowerCase();
+      if (!query) {
+        showToast('Enter an @instagram username to visit their loft.', 'info');
+        return;
+      }
+      const match = Object.values(sessionState.users).find(u => u.instagramId.includes(query));
+      if (!match) {
+        showToast(`No loft found for "@${query}". Check the City tab for active players.`, 'error');
+        return;
+      }
+      input.value = '';
+      visitPlayerLoft(match.instagramId);
+    }
+
+    function visitPlayerLoft(targetId) {
+      const targetUser = sessionState.users[targetId];
+      if (!targetUser) return;
+      sessionState.viewingUserId = targetId;
+      focusCameraOnUser(targetUser, 'loft');
+      updateHUD();
+      renderActiveTab();
+      updateFloatingRooftopLabels();
+
+      if (targetId === sessionState.loggedInUserId) {
+        showToast(`🏠 Returned to your own rooftop loft (@${targetId}).`, 'info');
+      } else {
+        showToast(`👁️ Visiting @${targetId}'s loft in Read-Only Mode.`, 'info');
+      }
+    }
+
+    function exitVisitorMode() {
+      if (!sessionState.loggedInUserId) return;
+      visitPlayerLoft(sessionState.loggedInUserId);
+    }
+
+    function toggleLoftDoor() {
+      if (guardReadOnlyAction()) return;
+      const user = getLoggedInUser();
+      user.doorOpen = !user.doorOpen;
+      (doorMeshesByUser[user.instagramId] || []).forEach(pivot => {
+        pivot.rotation.y = user.doorOpen ? -Math.PI * 0.68 : 0;
+      });
+      user.pigeons.forEach(pg => {
+        const mesh = pigeonMeshes[pg.id];
+        if (!mesh) return;
+        mesh.visible = true;
+        if (user.doorOpen) {
+          if (pg.status === 'loft') {
+            mesh.position.set(mesh.userData.surfaceTargetX, mesh.userData.roofY, mesh.userData.surfaceTargetZ);
+          }
+        } else if (pg.status === 'loft') {
+          mesh.position.set(mesh.userData.insideSlotX, mesh.userData.insideSlotY || (mesh.userData.roofY + 0.18), mesh.userData.insideSlotZ);
+        }
+      });
+      playTone(user.doorOpen ? 520 : 320, 'triangle', 0.14, 0.08);
+      showToast(
+        user.doorOpen
+          ? '🚪 Cage Gate OPENED! Pigeons walked outside and are roaming freely on the rooftop surface.'
+          : '🔒 Cage Gate CLOSED! All loft pigeons are visible inside the loft behind the wire grille.',
+        'info'
+      );
+      persistAllUsersToDatabase();
+      updateHUD();
+      renderActiveTab();
+    }
+
+    function moveSinglePigeonInsideLoft(pigeonId) {
+      if (guardReadOnlyAction()) return;
+      const user = getLoggedInUser();
+      const pg = user.pigeons.find(p => p.id === pigeonId);
+      if (!pg) return;
+      pg.status = 'loft';
+      user.doorOpen = false;
+      (doorMeshesByUser[user.instagramId] || []).forEach(pivot => {
+        pivot.rotation.y = 0;
+      });
+      user.pigeons.forEach(p => {
+        if (p.status === 'loft') {
+          const m = pigeonMeshes[p.id];
+          if (m) {
+            m.position.set(m.userData.insideSlotX, m.userData.insideSlotY || (m.userData.roofY + 0.18), m.userData.insideSlotZ);
+            m.visible = true;
+          }
+        }
+      });
+      playTone(360, 'triangle', 0.14, 0.08);
+      showToast(`🏠 Moved ${pg.name} inside the loft & closed the cage gate. You can see them perched inside!`, 'success');
+      persistAllUsersToDatabase();
+      updateHUD();
+      renderActiveTab();
+    }
+
+    function moveAllToInsideLoft() {
+      if (guardReadOnlyAction()) return;
+      const user = getLoggedInUser();
+      user.doorOpen = false;
+      (doorMeshesByUser[user.instagramId] || []).forEach(pivot => {
+        pivot.rotation.y = 0;
+      });
+      user.pigeons.forEach(pg => {
+        pg.status = 'loft';
+        const mesh = pigeonMeshes[pg.id];
+        if (mesh) {
+          mesh.position.set(mesh.userData.insideSlotX, mesh.userData.insideSlotY || (mesh.userData.roofY + 0.18), mesh.userData.insideSlotZ);
+          mesh.visible = true;
+        }
+      });
+      setCameraPreset('loft');
+      playTone(340, 'triangle', 0.16, 0.08);
+      showToast('🏠 All pigeons moved inside the loft & perched on the interior shelves!', 'success');
+      persistAllUsersToDatabase();
+      updateHUD();
+      renderActiveTab();
+    }
+
+    function throwSinglePigeonToAir(pigeonId) {
+      if (guardReadOnlyAction()) return;
+      const user = getLoggedInUser();
+      const pg = user.pigeons.find(p => p.id === pigeonId);
+      if (!pg) return;
+      if (pg.status === 'flying') {
+        showToast(`${pg.name} is already flying in the sky!`, 'info');
+        return;
+      }
+      if (pg.energy < 15) {
+        showToast(`${pg.name} is tired! Buy feed in the Shop to restore energy.`, 'error');
+        return;
+      }
+      if (!user.doorOpen) {
+        user.doorOpen = true;
+        (doorMeshesByUser[user.instagramId] || []).forEach(pivot => {
+          pivot.rotation.y = -Math.PI * 0.68;
+        });
+      }
+      pg.status = 'flying';
+      pg.energy = Math.max(10, pg.energy - 12);
+      const mesh = pigeonMeshes[pg.id];
+      if (mesh) {
+        mesh.position.set(mesh.userData.surfaceTargetX, mesh.userData.roofY + 1.2, mesh.userData.surfaceTargetZ);
+        mesh.visible = true;
+      }
+      playCooSound();
+      showToast(`🕊️ Threw ${pg.name} into the sky for free flight!`, 'success');
+      persistAllUsersToDatabase();
+      updateHUD();
+      renderActiveTab();
+    }
+
+    function releaseAllFlock() {
+      if (guardReadOnlyAction()) return;
+      const user = getLoggedInUser();
+      if (!user.doorOpen) {
+        user.doorOpen = true;
+        (doorMeshesByUser[user.instagramId] || []).forEach(pivot => {
+          pivot.rotation.y = -Math.PI * 0.68;
+        });
+      }
+      let released = 0;
+      user.pigeons.forEach(pg => {
+        const mesh = pigeonMeshes[pg.id];
+        if (mesh) mesh.visible = true;
+        if (pg.status === 'loft' && pg.energy >= 15) {
+          pg.status = 'flying';
+          pg.energy = Math.max(10, pg.energy - 10);
+          if (mesh) {
+            mesh.position.set(mesh.userData.surfaceTargetX, mesh.userData.roofY + 1.2, mesh.userData.surfaceTargetZ);
+          }
+          released++;
+        }
+      });
+      playCooSound();
+      if (released > 0) {
+        setCameraPreset('sky');
+        showToast(`🌤️ Released ${released} pigeon(s) into free flight over the city!`, 'success');
+      } else {
+        showToast('All energized pigeons are already airborne!', 'info');
+      }
+      persistAllUsersToDatabase();
+      updateHUD();
+      renderActiveTab();
+    }
+
+    function callBackFlock() {
+      if (guardReadOnlyAction()) return;
+      const user = getLoggedInUser();
+      let recalled = 0;
+      user.pigeons.forEach(pg => {
+        if (pg.status === 'flying') {
+          pg.status = 'loft';
+          recalled++;
+        }
+      });
+      playWhistleSound();
+      if (recalled > 0) {
+        setCameraPreset('loft');
+        showToast(`📣 Whistle blown! ${recalled} pigeon(s) returned safely to your loft.`, 'success');
+      } else {
+        showToast('All your pigeons are already inside the loft.', 'info');
+      }
+      persistAllUsersToDatabase();
+      updateHUD();
+      renderActiveTab();
+    }
+
+    function claimDailyTokens() {
+      if (guardReadOnlyAction()) return;
+      const user = getLoggedInUser();
+      const now = Date.now();
+      const elapsed = now - (user.lastDailyClaimAt || 0);
+      if (elapsed < DAILY_INTERVAL_MS) {
+        const rem = DAILY_INTERVAL_MS - elapsed;
+        showToast(`Next daily +200 tokens available in ${formatRemainingTime(rem)}.`, 'info');
+        return;
+      }
+      user.tokens += 200;
+      user.lastDailyClaimAt = now;
+      playTone(880, 'sine', 0.25, 0.1);
+      showToast('🎁 Claimed +200 Daily Tokens!', 'success');
+      persistAllUsersToDatabase();
+      updateHUD();
+    }
+
+    function openPairModal(boxId) {
+      if (guardReadOnlyAction()) return;
+      const user = getLoggedInUser();
+      const availableMales = user.pigeons.filter(p => p.gender === 'Male' && p.ageStage === 'Adult' && !p.pairBoxId);
+      const availableFemales = user.pigeons.filter(p => p.gender === 'Female' && p.ageStage === 'Adult' && !p.pairBoxId);
+
+      const modal = document.getElementById('pair-modal');
+      const body = document.getElementById('pair-modal-body');
+
+      if (availableMales.length === 0 || availableFemales.length === 0) {
+        body.innerHTML = `
+          <div class="p-4 rounded-2xl bg-amber-500/10 border border-amber-400/30 text-xs text-amber-200 leading-relaxed">
+            You need at least <strong>1 unpaired Adult Male (♂)</strong> and <strong>1 unpaired Adult Female (♀)</strong> to create a breeding pair.
+          </div>
+          <button onclick="closePairModal()" class="w-full py-2.5 rounded-xl bg-slate-800 text-white font-bold text-xs">Close</button>
+        `;
+      } else {
+        body.innerHTML = `
+          <div>
+            <label class="block text-xs font-bold text-cyan-300 mb-1">Select Male (♂)</label>
+            <select id="select-male-pigeon" class="w-full p-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs">
+              ${availableMales.map(m => {
+                const b = PIGEON_BREEDS.find(br => br.id === m.breedId);
+                return `<option value="${m.id}">${m.name} (${b.name})</option>`;
+              }).join('')}
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-pink-300 mb-1">Select Female (♀)</label>
+            <select id="select-female-pigeon" class="w-full p-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs">
+              ${availableFemales.map(f => {
+                const b = PIGEON_BREEDS.find(br => br.id === f.breedId);
+                return `<option value="${f.id}">${f.name} (${b.name})</option>`;
+              }).join('')}
+            </select>
+          </div>
+          <div class="p-3 rounded-xl bg-cyan-500/10 border border-cyan-400/25 text-[11px] text-cyan-200">
+            🥚 Once paired, the female lays 1–2 fertile eggs that incubate for <strong>5 full hours (05:00:00)</strong> before hatching into squabs.
+          </div>
+          <button onclick="confirmAssignPair('${boxId}')" class="w-full py-3 rounded-xl bg-gradient-to-r from-cyan-400 to-emerald-400 text-slate-950 font-extrabold text-xs">
+            Pair Pigeons & Lay Eggs
+          </button>
+        `;
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closePairModal() {
+      const modal = document.getElementById('pair-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function confirmAssignPair(boxId) {
+      if (guardReadOnlyAction()) return;
+      const user = getLoggedInUser();
+      const maleId = document.getElementById('select-male-pigeon').value;
+      const femaleId = document.getElementById('select-female-pigeon').value;
+
+      let targetBox = null;
+      user.lofts.forEach(l => {
+        const found = l.boxes.find(b => b.id === boxId);
+        if (found) targetBox = found;
+      });
+      if (!targetBox) return;
+
+      const male = user.pigeons.find(p => p.id === maleId);
+      const female = user.pigeons.find(p => p.id === femaleId);
+      if (!male || !female) return;
+
+      targetBox.maleId = male.id;
+      targetBox.femaleId = female.id;
+      targetBox.eggCount = Math.random() > 0.35 ? 2 : 1;
+      targetBox.laidAt = Date.now();
+      targetBox.hatchAt = targetBox.laidAt + FIVE_HOURS_MS;
+
+      male.pairBoxId = targetBox.id;
+      female.pairBoxId = targetBox.id;
+      male.status = 'loft';
+      female.status = 'loft';
+
+      closePairModal();
+      rebuildCityScene();
+      playCooSound();
+      showToast(`🥚 ${male.name} & ${female.name} paired! Laid ${targetBox.eggCount} egg(s) (5-hour incubation).`, 'success');
+      persistAllUsersToDatabase();
+      updateHUD();
+      renderActiveTab();
+    }
+
+    function unpairBox(boxId) {
+      if (guardReadOnlyAction()) return;
+      const user = getLoggedInUser();
+      user.lofts.forEach(l => {
+        const box = l.boxes.find(b => b.id === boxId);
+        if (box) {
+          user.pigeons.forEach(p => {
+            if (p.pairBoxId === box.id) p.pairBoxId = null;
+          });
+          box.maleId = null;
+          box.femaleId = null;
+          box.eggCount = 0;
+          box.laidAt = null;
+          box.hatchAt = null;
+        }
+      });
+      rebuildCityScene();
+      showToast('Pair separated and nest box cleared.', 'info');
+      persistAllUsersToDatabase();
+      updateHUD();
+      renderActiveTab();
+    }
+
+    function unpairBox(boxId) {
+      if (guardReadOnlyAction()) return;
+      const user = getLoggedInUser();
+      user.lofts.forEach(l => {
+        const box = l.boxes.find(b => b.id === boxId);
+        if (box) {
+          user.pigeons.forEach(p => {
+            if (p.pairBoxId === box.id) p.pairBoxId = null;
+          });
+          box.maleId = null;
+          box.femaleId = null;
+          box.eggCount = 0;
+          box.laidAt = null;
+          box.hatchAt = null;
+        }
+      });
+      rebuildCityScene();
+      showToast('Pair separated and nest box cleared.', 'info');
+      updateHUD();
+      renderActiveTab();
+    }
+
+    function checkAndHatchCompletedEggs() {
+      const now = Date.now();
+      let anyHatched = false;
+
+      Object.values(sessionState.users).forEach(user => {
+        user.lofts.forEach(loft => {
+          loft.boxes.forEach(box => {
+            if (box.eggCount > 0 && box.hatchAt && now >= box.hatchAt) {
+              const male = user.pigeons.find(p => p.id === box.maleId);
+              const female = user.pigeons.find(p => p.id === box.femaleId);
+              const parentBreeds = [
+                male ? male.breedId : 'homer',
+                female ? female.breedId : 'homer'
+              ];
+
+              for (let i = 0; i < box.eggCount; i++) {
+                const inheritedBreed = parentBreeds[Math.floor(Math.random() * parentBreeds.length)];
+                const gender = Math.random() > 0.5 ? 'Male' : 'Female';
+                const squab = createPigeonEntity(inheritedBreed, gender, null, 'Adult');
+                user.pigeons.push(squab);
+              }
+
+              box.eggCount = 0;
+              box.laidAt = null;
+              box.hatchAt = null;
+              ensureLoftSpaceForUser(user);
+              anyHatched = true;
+
+              if (user.instagramId === sessionState.loggedInUserId) {
+                playCooSound();
+                showToast(`🐣 Hatch Complete! New pigeon(s) joined your flock!`, 'success');
+              }
+            }
+          });
+        });
+      });
+
+      if (anyHatched) {
+        rebuildCityScene();
+        persistAllUsersToDatabase();
+        updateHUD();
+        renderActiveTab();
+      }
+    }
+
+    function buyFeedItem(feedId) {
+      if (guardReadOnlyAction()) return;
+      const user = getLoggedInUser();
+      const item = FEED_ITEMS.find(f => f.id === feedId);
+      if (!item) return;
+      if (user.tokens < item.price) {
+        showToast(`Not enough tokens! Need ${item.price} tokens.`, 'error');
+        return;
+      }
+      user.tokens -= item.price;
+      user.pigeons.forEach(pg => {
+        pg.hunger = Math.min(100, pg.hunger + item.hungerRestore);
+        pg.energy = Math.min(100, pg.energy + item.energyRestore);
+      });
+      playTone(660, 'sine', 0.18, 0.08);
+      showToast(`${item.icon} Fed entire flock with ${item.name}!`, 'success');
+      persistAllUsersToDatabase();
+      updateHUD();
+      renderActiveTab();
+    }
+
+    function buyPigeonFromMarket(breedId) {
+      if (guardReadOnlyAction()) return;
+      const user = getLoggedInUser();
+      const breed = PIGEON_BREEDS.find(b => b.id === breedId);
+      if (!breed) return;
+      if (user.tokens < breed.price) {
+        showToast(`Need ${breed.price} tokens to adopt a ${breed.name}.`, 'error');
+        return;
+      }
+      user.tokens -= breed.price;
+      const gender = Math.random() > 0.5 ? 'Male' : 'Female';
+      const newPigeon = createPigeonEntity(breed.id, gender);
+      user.pigeons.push(newPigeon);
+      ensureLoftSpaceForUser(user);
+      rebuildCityScene();
+      playCooSound();
+      showToast(`🕊️ Adopted ${newPigeon.name} (${breed.name} - ${gender})!`, 'success');
+      persistAllUsersToDatabase();
+      updateHUD();
+      renderActiveTab();
+    }
+
+    function sellPigeon(pigeonId) {
+      if (guardReadOnlyAction()) return;
+      const user = getLoggedInUser();
+      if (user.pigeons.length <= 1) {
+        showToast('You must keep at least 1 pigeon in your loft!', 'error');
+        return;
+      }
+      const idx = user.pigeons.findIndex(p => p.id === pigeonId);
+      if (idx === -1) return;
+      const pg = user.pigeons[idx];
+      if (pg.pairBoxId) {
+        showToast('Separate this pigeon from its breeding box before selling.', 'error');
+        return;
+      }
+      const breed = PIGEON_BREEDS.find(b => b.id === pg.breedId) || PIGEON_BREEDS[0];
+      const sellValue = Math.round(breed.price * 0.65);
+      user.pigeons.splice(idx, 1);
+      user.tokens += sellValue;
+      rebuildCityScene();
+      playTone(740, 'triangle', 0.16, 0.08);
+      showToast(`🪙 Sold ${pg.name} for +${sellValue} tokens!`, 'success');
+      persistAllUsersToDatabase();
+      updateHUD();
+      renderActiveTab();
+    }
+
+    function buyPigeonFromMarket(breedId) {
+      if (guardReadOnlyAction()) return;
+      const user = getLoggedInUser();
+      const breed = PIGEON_BREEDS.find(b => b.id === breedId);
+      if (!breed) return;
+      if (user.tokens < breed.price) {
+        showToast(`Need ${breed.price} tokens to adopt a ${breed.name}.`, 'error');
+        return;
+      }
+      user.tokens -= breed.price;
+      const gender = Math.random() > 0.5 ? 'Male' : 'Female';
+      const newPigeon = createPigeonEntity(breed.id, gender);
+      user.pigeons.push(newPigeon);
+      ensureLoftSpaceForUser(user);
+      rebuildCityScene();
+      playCooSound();
+      showToast(`🕊️ Adopted ${newPigeon.name} (${breed.name} - ${gender})!`, 'success');
+      updateHUD();
+      renderActiveTab();
+    }
+
+    function sellPigeon(pigeonId) {
+      if (guardReadOnlyAction()) return;
+      const user = getLoggedInUser();
+      if (user.pigeons.length <= 1) {
+        showToast('You must keep at least 1 pigeon in your loft!', 'error');
+        return;
+      }
+      const idx = user.pigeons.findIndex(p => p.id === pigeonId);
+      if (idx === -1) return;
+      const pg = user.pigeons[idx];
+      if (pg.pairBoxId) {
+        showToast('Separate this pigeon from its breeding box before selling.', 'error');
+        return;
+      }
+      const breed = PIGEON_BREEDS.find(b => b.id === pg.breedId) || PIGEON_BREEDS[0];
+      const sellValue = Math.round(breed.price * 0.65);
+      user.pigeons.splice(idx, 1);
+      user.tokens += sellValue;
+      rebuildCityScene();
+      playTone(740, 'triangle', 0.16, 0.08);
+      showToast(`🪙 Sold ${pg.name} for +${sellValue} tokens!`, 'success');
+      updateHUD();
+      renderActiveTab();
+    }
+
+    // =========================================================================
+    // 8. HUD, TABS & RESPONSIVE DRAWER RENDERING
+    // =========================================================================
+    function formatRemainingTime(ms) {
+      const totalSec = Math.max(0, Math.floor(ms / 1000));
+      const h = String(Math.floor(totalSec / 3600)).padStart(2, '0');
+      const m = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
+      const s = String(totalSec % 60).padStart(2, '0');
+      return `${h}:${m}:${s}`;
+    }
+
+    function switchTab(tab) {
+      activeTab = tab;
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        if (btn.id === `tab-${tab}`) {
+          btn.className = 'tab-btn flex-1 px-2.5 py-2 rounded-xl text-[11px] sm:text-xs font-bold bg-cyan-500/25 text-cyan-300 border border-cyan-400/40 whitespace-nowrap flex items-center justify-center gap-1 min-h-[38px]';
+        } else {
+          btn.className = 'tab-btn flex-1 px-2.5 py-2 rounded-xl text-[11px] sm:text-xs font-semibold text-slate-300 hover:bg-slate-800/80 whitespace-nowrap flex items-center justify-center gap-1 min-h-[38px]';
+        }
+      });
+      if (drawerMinimized) toggleDrawerMinimize();
+      renderActiveTab();
+    }
+
+    function toggleDrawerMinimize() {
+      drawerMinimized = !drawerMinimized;
+      const body = document.getElementById('drawer-content');
+      const btn = document.getElementById('btn-minimize-drawer');
+      if (drawerMinimized) {
+        body.classList.add('hidden');
+        btn.textContent = '▲ Show';
+      } else {
+        body.classList.remove('hidden');
+        btn.textContent = '▼ Hide';
+      }
+    }
+
+    function updateHUD() {
+      const me = getLoggedInUser();
+      const viewing = getViewingUser();
+      if (!me || !viewing) return;
+
+      const totalBoxes = viewing.lofts.reduce((sum, l) => sum + l.boxes.length, 0);
+      const totalEggs = viewing.lofts.reduce((sum, l) => sum + l.boxes.reduce((bs, b) => bs + b.eggCount, 0), 0);
+      const flyingCount = viewing.pigeons.filter(p => p.status === 'flying').length;
+      const cageTierLabel = (viewing.pigeons.length > 10 || viewing.hasBigCage) ? 'Big Cage' : 'Medium Cage';
+
+      document.getElementById('hud-username').textContent = `@${viewing.instagramId}`;
+      document.getElementById('hud-loft-badge').textContent = `${cageTierLabel} • ${viewing.lofts.length} Loft (${totalBoxes} Boxes)`;
+      document.getElementById('hud-flock-count').textContent = viewing.pigeons.length;
+      document.getElementById('hud-flock-cap').textContent = totalBoxes * 2;
+      document.getElementById('hud-egg-count').textContent = totalEggs;
+      document.getElementById('hud-flying-count').textContent = flyingCount;
+      document.getElementById('hud-tokens').textContent = me.tokens;
+
+      const doorBtn = document.getElementById('btn-loft-door');
+      if (viewing.doorOpen) {
+        doorBtn.textContent = '🚪 Cage: OPEN (Roaming)';
+        doorBtn.className = 'px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 hover:bg-emerald-500/30 transition';
+      } else {
+        doorBtn.textContent = '🔒 Cage: CLOSED (Inside)';
+        doorBtn.className = 'px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-rose-500/20 text-rose-300 border border-rose-400/40 hover:bg-rose-500/30 transition';
+      }
+
+      const readOnly = isVisitorReadOnly();
+      const banner = document.getElementById('visitor-banner');
+      const dock = document.getElementById('quick-flight-dock');
+      if (readOnly) {
+        banner.classList.remove('hidden');
+        document.getElementById('visitor-banner-text').textContent = `Viewing @${viewing.instagramId}'s Loft — Read-Only Mode`;
+        dock.classList.add('hidden');
+      } else {
+        banner.classList.add('hidden');
+        dock.classList.remove('hidden');
+      }
+    }
+
+    function renderActiveTab() {
+      const viewing = getViewingUser();
+      if (!viewing) return;
+      const body = document.getElementById('drawer-content');
+      const iconEl = document.getElementById('drawer-icon');
+      const titleEl = document.getElementById('drawer-title');
+      const readOnly = isVisitorReadOnly();
+
+      if (activeTab === 'loft') {
+        const isBig = viewing.pigeons.length > 10 || Boolean(viewing.hasBigCage);
+        iconEl.textContent = '🏠';
+        titleEl.textContent = readOnly ? `@${viewing.instagramId}'s Flock (Read-Only)` : `My Loft & Flock (${viewing.pigeons.length})`;
+
+        body.innerHTML = `
+          <div class="glass-card rounded-2xl p-2.5 flex items-center justify-between gap-2 border border-cyan-400/25">
+            <div class="text-[11px] text-slate-300">
+              Cage Size: <strong class="${isBig ? 'text-amber-300' : 'text-cyan-300'}">${isBig ? '🏰 Big Aviary Cage (10+ Flock)' : '🏠 Medium Cage (Open Rooftop Space)'}</strong>
+            </div>
+            <span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">
+              ${isBig ? 'Upgraded!' : `${Math.max(0, 11 - viewing.pigeons.length)} more for Big Cage`}
+            </span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            ${viewing.pigeons.map(p => {
+              const b = PIGEON_BREEDS.find(br => br.id === p.breedId) || PIGEON_BREEDS[0];
+              return `
+                <div class="glass-card rounded-2xl p-3 flex flex-col justify-between gap-2">
+                  <div>
+                    <div class="flex items-center justify-between gap-1">
+                      <span class="font-extrabold text-xs text-white truncate">${p.name}</span>
+                      <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${p.gender === 'Male' ? 'bg-cyan-500/20 text-cyan-300' : 'bg-pink-500/20 text-pink-300'}">
+                        ${p.gender === 'Male' ? '♂ Male' : '♀ Female'}
+                      </span>
+                    </div>
+                    <div class="text-[11px] text-slate-300 mt-0.5">${b.name} • <span class="text-amber-300">${b.rarity}</span></div>
+                    <div class="flex items-center gap-2 text-[10px] text-slate-400 mt-1.5">
+                      <span>🍖 ${p.hunger}%</span>
+                      <span>⚡ ${p.energy}%</span>
+                      <span class="${p.status === 'flying' ? 'text-cyan-300 font-bold' : (viewing.doorOpen ? 'text-amber-300 font-semibold' : 'text-emerald-300')}">
+                        ${p.status === 'flying' ? '🌤️ In Sky' : (viewing.doorOpen ? '🐾 Roaming Surface' : '🏠 Inside Loft')}
+                      </span>
+                    </div>
+                  </div>
+                  ${!readOnly ? `
+                    <div class="flex items-center gap-1 pt-1 border-t border-slate-800">
+                      ${p.status === 'loft'
+                        ? `<button onclick="throwSinglePigeonToAir('${p.id}')" class="flex-1 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 text-[11px] font-bold">🕊️ Fly</button>
+                           <button onclick="switchTab('breeding')" class="px-2 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 text-[11px] font-bold" title="Pair & Lay Eggs">🥚 Pair</button>
+                           <button onclick="moveSinglePigeonInsideLoft('${p.id}')" class="px-2 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-bold" title="Move inside loft & close cage">🏠</button>`
+                        : `<button onclick="callBackFlock()" class="flex-1 py-1.5 rounded-xl bg-amber-500/20 text-amber-300 text-[11px] font-bold">📣 Recall</button>`
+                      }
+                      <button onclick="sellPigeon('${p.id}')" class="px-2 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-[11px] font-bold">
+                        Sell (${Math.round(b.price * 0.65)}🪙)
+                      </button>
+                    </div>
+                  ` : ''}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      } else if (activeTab === 'breeding') {
+        iconEl.textContent = '🥚';
+        titleEl.textContent = readOnly ? `@${viewing.instagramId}'s Pair Boxes (Read-Only)` : 'Breeding Pair Boxes (5-Hour Hatch)';
+
+        body.innerHTML = viewing.lofts.map(loft => `
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-cyan-300">${loft.name}</span>
+              <span class="text-[10px] text-slate-400">4 Pair Boxes (Max 8 Pigeons)</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              ${loft.boxes.map(box => {
+                const male = viewing.pigeons.find(p => p.id === box.maleId);
+                const female = viewing.pigeons.find(p => p.id === box.femaleId);
+                const remMs = box.hatchAt ? Math.max(0, box.hatchAt - Date.now()) : 0;
+
+                return `
+                  <div class="glass-card rounded-2xl p-3 space-y-2">
+                    <div class="flex items-center justify-between">
+                      <span class="text-xs font-bold text-white">${box.label}</span>
+                      ${box.eggCount > 0
+                        ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300">🥚 ${box.eggCount} Egg(s)</span>`
+                        : `<span class="text-[10px] text-slate-400">${male && female ? 'Paired' : 'Empty'}</span>`
+                      }
+                    </div>
+                    ${male && female ? `
+                      <div class="text-[11px] space-y-1 text-slate-300">
+                        <div>♂ <strong class="text-cyan-300">${male.name}</strong></div>
+                        <div>♀ <strong class="text-pink-300">${female.name}</strong></div>
+                      </div>
+                      ${box.eggCount > 0 ? `
+                        <div class="p-2 rounded-xl bg-slate-900/90 border border-amber-400/30 text-center">
+                          <div class="text-[10px] text-slate-400">5-Hour Incubation Remaining</div>
+                          <div class="egg-countdown-timer font-mono font-extrabold text-sm text-amber-300" data-hatch-at="${box.hatchAt}">
+                            ${formatRemainingTime(remMs)}
+                          </div>
+                        </div>
+                      ` : ''}
+                      ${!readOnly ? `
+                        <button onclick="unpairBox('${box.id}')" class="w-full py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-semibold">
+                          Separate Pair
+                        </button>
+                      ` : ''}
+                    ` : `
+                      <div class="text-[11px] text-slate-400 py-2">No breeding pair assigned to this nest box.</div>
+                      ${!readOnly ? `
+                        <button onclick="openPairModal('${box.id}')" class="w-full py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-400/30 text-[11px] font-bold">
+                          + Assign Breeding Pair
+                        </button>
+                      ` : ''}
+                    `}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `).join('');
+      } else if (activeTab === 'flight') {
+        iconEl.textContent = '🌤️';
+        titleEl.textContent = readOnly ? `@${viewing.instagramId}'s Sky Activity (Read-Only)` : 'Free Flight, Loft Interior & Cage Roaming';
+        const flying = viewing.pigeons.filter(p => p.status === 'flying');
+        const inside = viewing.pigeons.filter(p => p.status === 'loft');
+
+        body.innerHTML = `
+          ${!readOnly ? `
+            <div class="glass-card rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div class="text-xs font-bold text-white">Cage Gate: <span class="${viewing.doorOpen ? 'text-emerald-300' : 'text-rose-400'}">${viewing.doorOpen ? 'OPEN (Free Surface Roaming)' : 'CLOSED (Inside Loft)'}</span></div>
+                <div class="text-[11px] text-slate-400">Move pigeons inside the loft, then open the cage so they walk freely on the surface.</div>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button onclick="moveAllToInsideLoft()" class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 border border-slate-600">🏠 Move Inside</button>
+                <button onclick="toggleLoftDoor()" class="px-2.5 py-2 rounded-xl bg-emerald-500/20 text-xs font-bold text-emerald-300 border border-emerald-400/40">${viewing.doorOpen ? '🔒 Close Cage' : '🚪 Open Cage'}</button>
+                <button onclick="releaseAllFlock()" class="px-2.5 py-2 rounded-xl bg-cyan-400 text-slate-950 text-xs font-extrabold">🕊️ Throw All</button>
+                <button onclick="callBackFlock()" class="px-2.5 py-2 rounded-xl bg-amber-400 text-slate-950 text-xs font-extrabold">📣 Whistle</button>
+              </div>
+            </div>
+          ` : ''}
+          <div class="text-xs font-bold text-cyan-300">Currently Flying in City Sky (${flying.length})</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            ${flying.length === 0 ? `<div class="text-xs text-slate-400 col-span-2 py-2">No pigeons currently airborne.</div>` : flying.map(p => {
+              const b = PIGEON_BREEDS.find(br => br.id === p.breedId) || PIGEON_BREEDS[0];
+              return `
+                <div class="glass-card rounded-2xl p-2.5 flex items-center justify-between">
+                  <div>
+                    <div class="text-xs font-bold text-white">🕊️ ${p.name}</div>
+                    <div class="text-[10px] text-cyan-300">${b.name}${b.id === 'roller' ? ' • Somersaulting!' : ''}</div>
+                  </div>
+                  ${!readOnly ? `<button onclick="callBackFlock()" class="px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 text-[10px] font-bold">📣 Recall</button>` : ''}
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          <div class="text-xs font-bold text-emerald-300 pt-1">${viewing.doorOpen ? 'Roaming Freely on Rooftop Surface' : 'Resting Inside Loft Cabin'} (${inside.length})</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            ${inside.map(p => `
+              <div class="glass-card rounded-2xl p-2.5 flex items-center justify-between gap-1.5">
+                <span class="text-xs font-semibold text-slate-200 truncate">${p.name} (${p.gender})</span>
+                ${!readOnly ? `
+                  <div class="flex items-center gap-1 shrink-0">
+                    <button onclick="moveSinglePigeonInsideLoft('${p.id}')" class="px-2 py-1 rounded-lg bg-slate-800 text-slate-200 text-[10px] font-bold">🏠 Inside</button>
+                    <button onclick="throwSinglePigeonToAir('${p.id}')" class="px-2 py-1 rounded-lg bg-cyan-500/20 text-cyan-300 text-[10px] font-bold">🕊️ Fly</button>
+                  </div>
+                ` : `<span class="text-[10px] text-slate-400">${viewing.doorOpen ? 'Roaming' : 'Inside Loft'}</span>`}
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else if (activeTab === 'market') {
+        iconEl.textContent = '🛒';
+        titleEl.textContent = 'Token Market — Feed & Purebred Pigeons';
+
+        if (readOnly) {
+          body.innerHTML = `
+            <div class="p-4 rounded-2xl bg-amber-500/15 border border-amber-400/35 text-xs text-amber-200 space-y-2">
+              <div class="font-bold">👁️ Read-Only Visitor Mode</div>
+              <p>You are currently visiting <strong>@${viewing.instagramId}</strong>'s rooftop loft. Return to your own loft to purchase feed or adopt pigeons with your tokens.</p>
+              <button onclick="exitVisitorMode()" class="px-3.5 py-2 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-xs">Return to My Loft</button>
+            </div>
+          `;
+          return;
+        }
+
+        body.innerHTML = `
+          <div class="text-xs font-extrabold text-emerald-300">1. Pigeon Feed & Tonics (Restores Flock Hunger & Energy)</div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            ${FEED_ITEMS.map(f => `
+              <div class="glass-card rounded-2xl p-2.5 flex flex-col justify-between gap-2">
+                <div>
+                  <div class="text-base">${f.icon} <span class="text-xs font-bold text-white">${f.name}</span></div>
+                  <p class="text-[10px] text-slate-400 mt-1">${f.desc}</p>
+                </div>
+                <button onclick="buyFeedItem('${f.id}')" class="w-full py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-400/30 text-[11px] font-extrabold">
+                  Buy • ${f.price} 🪙
+                </button>
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="text-xs font-extrabold text-cyan-300 pt-1">2. Adopt Purebred Pigeons (Auto-Expands Lofts When Full)</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            ${PIGEON_BREEDS.map(b => `
+              <div class="glass-card rounded-2xl p-3 flex flex-col justify-between gap-2">
+                <div>
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs font-extrabold text-white">${b.name}</span>
+                    <span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-bold">${b.rarity}</span>
+                  </div>
+                  <p class="text-[10px] text-slate-400 mt-1">${b.desc}</p>
+                </div>
+                <button onclick="buyPigeonFromMarket('${b.id}')" class="w-full py-2 rounded-xl bg-gradient-to-r from-cyan-400 to-amber-300 text-slate-950 text-[11px] font-extrabold">
+                  Adopt Random ♂/♀ • ${b.price} 🪙
+                </button>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else if (activeTab === 'city') {
+        iconEl.textContent = '🏙️';
+        titleEl.textContent = 'City Directory — Visit Neighbor Lofts';
+        const allUsers = Object.values(sessionState.users);
+
+        body.innerHTML = `
+          <div class="text-[11px] text-slate-300">
+            Tap any player below or use the top Search bar to fly the 3D camera to their rooftop loft and inspect their pigeons (Read-Only).
+          </div>
+          <div class="space-y-2">
+            ${allUsers.map(u => {
+              const isMe = u.instagramId === sessionState.loggedInUserId;
+              const isCurrentView = u.instagramId === sessionState.viewingUserId;
+              return `
+                <div class="glass-card rounded-2xl p-3 flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                      <span class="font-extrabold text-xs text-white truncate">@${u.instagramId}</span>
+                      ${isMe ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold">YOU</span>` : ''}
+                      ${isCurrentView && !isMe ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-bold">VIEWING</span>` : ''}
+                    </div>
+                    <div class="text-[11px] text-slate-400 mt-0.5">
+                      ${u.lofts.length} Loft(s) • ${u.pigeons.length} Pigeons • ${u.pigeons.filter(p => p.status === 'flying').length} Flying
+                    </div>
+                  </div>
+                  <button onclick="visitPlayerLoft('${u.instagramId}')" class="px-3 py-2 rounded-xl ${isMe ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/30' : 'bg-cyan-500/20 text-cyan-300 border border-cyan-400/30'} text-xs font-bold shrink-0">
+                    ${isMe ? 'My Loft' : '👁️ Inspect'}
+                  </button>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      }
+    }
+
+    // Live 1-second timer for 5-hour egg countdowns & hatching checks
+    setInterval(() => {
+      checkAndHatchCompletedEggs();
+      document.querySelectorAll('.egg-countdown-timer').forEach(el => {
+        const hatchAt = Number(el.getAttribute('data-hatch-at'));
+        if (hatchAt) {
+          el.textContent = formatRemainingTime(Math.max(0, hatchAt - Date.now()));
+        }
+      });
+    }, 1000);
+
+    // =========================================================================
+    // 9. TOAST NOTIFICATIONS
+    // =========================================================================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const toast = document.createElement('div');
+      const styles = {
+        success: 'border-emerald-400/60 bg-emerald-950/90 text-emerald-100',
+        error: 'border-rose-400/60 bg-rose-950/90 text-rose-100',
+        info: 'border-cyan-400/50 bg-slate-900/90 text-cyan-100'
+      };
+      toast.className = `pointer-events-auto px-3.5 py-2.5 rounded-2xl border backdrop-blur-md shadow-xl text-xs font-semibold transition-all duration-300 ${styles[type] || styles.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(-6px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 3600);
+    }
+
+    // =========================================================================
+    // 10. ADMIN AUTHENTICATION & USER DATA DASHBOARD (SHOYAB MOGAL)
+    // =========================================================================
+    function openAdminModal() {
+      const modal = document.getElementById('admin-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      if (isAdminAuthenticated) {
+        document.getElementById('admin-login-form').classList.add('hidden');
+        document.getElementById('admin-dashboard-view').classList.remove('hidden');
+        renderAdminDashboard();
+      } else {
+        document.getElementById('admin-login-form').classList.remove('hidden');
+        document.getElementById('admin-dashboard-view').classList.add('hidden');
+      }
+    }
+
+    function closeAdminModal() {
+      const modal = document.getElementById('admin-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function handleAdminLogin(e) {
+      e.preventDefault();
+      const userVal = document.getElementById('admin-username-input').value.trim();
+      const passVal = document.getElementById('admin-password-input').value;
+
+      if (userVal === ADMIN_CREDENTIALS.username && passVal === ADMIN_CREDENTIALS.password) {
+        isAdminAuthenticated = true;
+        document.getElementById('admin-username-input').value = '';
+        document.getElementById('admin-password-input').value = '';
+        document.getElementById('admin-login-form').classList.add('hidden');
+        document.getElementById('admin-dashboard-view').classList.remove('hidden');
+        playTone(920, 'triangle', 0.2, 0.1);
+        showToast('🛡️ Admin access granted! Welcome SHOYAB MOGAL.', 'success');
+        renderAdminDashboard();
+      } else {
+        playTone(220, 'sawtooth', 0.22, 0.08);
+        showToast('Invalid Admin Username or Password!', 'error');
+      }
+    }
+
+    function logoutAdmin() {
+      isAdminAuthenticated = false;
+      document.getElementById('admin-login-form').classList.remove('hidden');
+      document.getElementById('admin-dashboard-view').classList.add('hidden');
+      showToast('Admin session locked.', 'info');
+    }
+
+    function exportAdminUserDataJSON() {
+      const dataStr = JSON.stringify(sessionState.users, null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `skyloft3d_users_${Date.now()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Exported complete user database JSON.', 'success');
+    }
+
+    function renderAdminDashboard() {
+      const container = document.getElementById('admin-dashboard-view');
+      if (!container) return;
+
+      const users = Object.values(sessionState.users);
+      const totalPigeons = users.reduce((sum, u) => sum + u.pigeons.length, 0);
+      const totalLofts = users.reduce((sum, u) => sum + u.lofts.length, 0);
+      const totalEggs = users.reduce((sum, u) => sum + u.lofts.reduce((ls, l) => ls + l.boxes.reduce((bs, b) => bs + b.eggCount, 0), 0), 0);
+
+      container.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-900/80 p-3 rounded-2xl border border-slate-800">
+          <div class="flex flex-wrap items-center gap-3 text-xs">
+            <span class="px-2.5 py-1 rounded-xl bg-cyan-500/20 text-cyan-300 font-bold">👥 Users: ${users.length}</span>
+            <span class="px-2.5 py-1 rounded-xl bg-emerald-500/20 text-emerald-300 font-bold">🕊️ Total Pigeons: ${totalPigeons}</span>
+            <span class="px-2.5 py-1 rounded-xl bg-amber-500/20 text-amber-300 font-bold">🏠 Lofts: ${totalLofts} • 🥚 Eggs: ${totalEggs}</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="exportAdminUserDataJSON()" class="px-3 py-1.5 rounded-xl bg-cyan-500/25 hover:bg-cyan-500/35 text-cyan-300 border border-cyan-400/40 text-xs font-bold">
+              ⬇ Export JSON
+            </button>
+            <button onclick="logoutAdmin()" class="px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-400/30 text-xs font-bold">
+              🔒 Lock
+            </button>
+          </div>
+        </div>
+
+        <div class="space-y-3">
+          ${users.map(u => {
+            const boxCount = u.lofts.reduce((s, l) => s + l.boxes.length, 0);
+            const activeEggs = u.lofts.reduce((s, l) => s + l.boxes.reduce((bs, b) => bs + b.eggCount, 0), 0);
+            return `
+              <div class="glass-card rounded-2xl p-3.5 space-y-2.5 border border-slate-700/80">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-800">
+                  <div>
+                    <div class="flex items-center gap-2">
+                      <span class="text-sm font-black text-white">@${u.instagramId}</span>
+                      <span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-bold">Plot #${u.plotIndex + 1}</span>
+                      <span class="text-[10px] px-2 py-0.5 rounded-full ${u.doorOpen ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'} font-bold">
+                        Door: ${u.doorOpen ? 'OPEN' : 'CLOSED'}
+                      </span>
+                    </div>
+                    <div class="text-[11px] text-slate-400 mt-0.5">
+                      Tokens: <strong class="text-amber-300">${u.tokens} 🪙</strong> • Lofts: <strong class="text-cyan-300">${u.lofts.length}</strong> (${boxCount} Boxes) • Eggs: <strong class="text-amber-200">${activeEggs}</strong>
+                    </div>
+                  </div>
+                  <button onclick="closeAdminModal(); if(sessionState.loggedInUserId){ visitPlayerLoft('${u.instagramId}'); } else { loginAsInstagramUser('${u.instagramId}'); }" class="px-3 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-400/40 text-xs font-bold">
+                    👁️ View 3D Loft
+                  </button>
+                </div>
+
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left text-[11px] text-slate-300">
+                    <thead>
+                      <tr class="text-slate-400 border-b border-slate-800">
+                        <th class="py-1 pr-2">Pigeon Name</th>
+                        <th class="py-1 pr-2">Breed</th>
+                        <th class="py-1 pr-2">Gender</th>
+                        <th class="py-1 pr-2">Status</th>
+                        <th class="py-1 pr-2">Hunger / Energy</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-800/60">
+                      ${u.pigeons.map(p => {
+                        const b = PIGEON_BREEDS.find(br => br.id === p.breedId) || PIGEON_BREEDS[0];
+                        return `
+                          <tr>
+                            <td class="py-1.5 pr-2 font-bold text-white">${p.name}</td>
+                            <td class="py-1.5 pr-2 text-cyan-300">${b.name}</td>
+                            <td class="py-1.5 pr-2">${p.gender}</td>
+                            <td class="py-1.5 pr-2">${p.status === 'flying' ? '🌤️ Flying' : (p.pairBoxId ? '🥚 Paired' : '🏠 Loft')}</td>
+                            <td class="py-1.5 pr-2">🍖 ${p.hunger}% • ⚡ ${p.energy}%</td>
+                          </tr>
+                        `;
+                      }).join('')}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 11. INITIALIZATION ON WINDOW LOAD
+    // =========================================================================
+    window.onload = async function () {
+      await initInbuiltDatabase();
+      const savedUsers = await loadAllUsersFromDatabase();
+      if (savedUsers && savedUsers.length > 0) {
+        savedUsers.forEach(u => {
+          sessionState.users[u.instagramId] = u;
+        });
+      } else {
+        seedInitialCityNeighbors();
+      }
+      renderSessionPlayersList();
+      initThreeJS();
+      rebuildCityScene();
+      animate();
+    };
+  </script>
+</body>
+</html>
